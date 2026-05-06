@@ -15,9 +15,16 @@ management:
     web:
       exposure:
         include: health,info
+  tracing:
+    sampling:
+      probability: ${OTEL_TRACING_SAMPLING:1.0}
+
+# OTLP exporter is enabled when MANAGEMENT_OTLP_TRACING_ENDPOINT is set
+# (e.g. http://localhost:4318/v1/traces). Console (logging) exporter is always on
+# via TelemetryConfig.
 
 logging:
   level:
     com.aihelper: DEBUG
   pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [user=%X{userId:-?} req=%X{requestId:-?}] %logger{36} - %msg%n"
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [user=%X{userId:-?} req=%X{requestId:-?} trace=%X{traceId:-?} span=%X{spanId:-?}] %logger{36} - %msg%n"

@@ -14,11 +14,13 @@ public class AiServiceClient {
 
     private final RestClient restClient;
 
-    public AiServiceClient(AiServiceProperties props) {
+    public AiServiceClient(AiServiceProperties props, RestClient.Builder builder) {
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofMillis(props.timeoutMs()));
         factory.setReadTimeout(Duration.ofMillis(props.timeoutMs()));
-        this.restClient = RestClient.builder()
+        // Use the auto-configured RestClient.Builder bean so observation/tracing
+        // customizers (incl. W3C traceparent propagation) are applied.
+        this.restClient = builder
                 .baseUrl(props.baseUrl())
                 .requestFactory(factory)
                 .defaultHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE)

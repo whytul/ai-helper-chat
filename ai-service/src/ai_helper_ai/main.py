@@ -4,6 +4,7 @@ from ai_helper_ai.errors import install_exception_handlers
 from ai_helper_ai.logging_config import configure_logging
 from ai_helper_ai.middleware import RequestContextMiddleware
 from ai_helper_ai.routers import chat, health
+from ai_helper_ai.telemetry import setup_telemetry
 
 
 def create_app() -> FastAPI:
@@ -13,6 +14,7 @@ def create_app() -> FastAPI:
     install_exception_handlers(app)
     app.include_router(health.router)
     app.include_router(chat.router)
+    setup_telemetry(app)
     return app
 
 
