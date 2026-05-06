@@ -7,7 +7,9 @@ from ai_helper_ai.context import REQUEST_ID_HEADER, request_id_var
 
 def install_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
-    async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    async def validation_exception_handler(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
         request_id = request_id_var.get() or ""
         return JSONResponse(
             status_code=422,

@@ -25,9 +25,8 @@ def setup_telemetry(app: FastAPI, service_name: str = "ai-helper-ai") -> None:
 
     provider.add_span_processor(BatchSpanProcessor(ConsoleSpanExporter()))
 
-    otlp_endpoint = (
-        os.getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT")
-        or os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT")
+    otlp_endpoint = os.getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT") or os.getenv(
+        "OTEL_EXPORTER_OTLP_ENDPOINT"
     )
     if otlp_endpoint:
         provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=otlp_endpoint)))

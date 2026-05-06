@@ -11,35 +11,37 @@ import org.springframework.http.HttpStatus;
 
 class GlobalExceptionHandlerTest {
 
-    private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
+  private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
 
-    @AfterEach
-    void clearMdc() {
-        MDC.clear();
-    }
+  @AfterEach
+  void clearMdc() {
+    MDC.clear();
+  }
 
-    @Test
-    void aiServiceException_returns502WithCodeAndRequestId() {
-        MDC.put(ApiRequestContextFilter.REQUEST_ID_MDC, "req-xyz");
-        var ex = new AiServiceClient.AiServiceException("ai-service down", new RuntimeException("conn refused"));
+  @Test
+  void aiServiceException_returns502WithCodeAndRequestId() {
+    MDC.put(ApiRequestContextFilter.REQUEST_ID_MDC, "req-xyz");
+    var ex =
+        new AiServiceClient.AiServiceException(
+            "ai-service down", new RuntimeException("conn refused"));
 
-        var res = handler.handleAiServiceException(ex);
+    var res = handler.handleAiServiceException(ex);
 
-        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
-        ApiError body = res.getBody();
-        assertThat(body).isNotNull();
-        assertThat(body.code()).isEqualTo("AI_SERVICE_UNAVAILABLE");
-        assertThat(body.message()).isEqualTo("ai-service down");
-        assertThat(body.requestId()).isEqualTo("req-xyz");
-        assertThat(body.timestamp()).isNotNull();
-    }
+    assertThat(res.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
+    ApiError body = res.getBody();
+    assertThat(body).isNotNull();
+    assertThat(body.code()).isEqualTo("AI_SERVICE_UNAVAILABLE");
+    assertThat(body.message()).isEqualTo("ai-service down");
+    assertThat(body.requestId()).isEqualTo("req-xyz");
+    assertThat(body.timestamp()).isNotNull();
+  }
 
-    @Test
-    void unexpectedException_returns500WithGenericMessage() {
-        var res = handler.handleUnexpected(new IllegalStateException("internals leaked"));
+  @Test
+  void unexpectedException_returns500WithGenericMessage() {
+    var res = handler.handleUnexpected(new IllegalStateException("internals leaked"));
 
-        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
-        assertThat(res.getBody().code()).isEqualTo("INTERNAL_ERROR");
-        assertThat(res.getBody().message()).doesNotContain("internals leaked");
-    }
+    assertThat(res.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+    assertThat(res.getBody().code()).isEqualTo("INTERNAL_ERROR");
+    assertThat(res.getBody().message()).doesNotContain("internals leaked");
+  }
 }

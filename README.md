@@ -25,3 +25,40 @@ curl -X POST http://localhost:8080/api/chat \
   -H "X-User-Id: alice" \
   -d '{"message":"안녕"}'
 ```
+
+## 품질 가드 (로컬에서 실행)
+
+망분리 환경에서도 동일하게 동작. 머지 전 `make check`만 통과하면 됨.
+
+```bash
+# 전체 가드
+make check
+
+# 부분만
+make check-backend       # Java: ./gradlew check (test + spotless)
+make check-ai-service    # Python: ruff lint + format + pytest
+make check-secrets       # gitleaks
+
+# 자동 포맷 정리
+make fmt
+```
+
+**필요한 도구**
+- Java 21, Gradle wrapper (`./gradlew`로 자동)
+- [uv](https://docs.astral.sh/uv/) (Python)
+- [gitleaks](https://github.com/gitleaks/gitleaks) (`brew install gitleaks` 또는 단일 바이너리)
+
+**선택: pre-commit 훅** — 커밋 전 빠른 가드 자동 실행
+```bash
+pip install pre-commit && pre-commit install
+```
+
+**선택: GitHub Actions** — github.com 접근 가능한 환경 한정. `.github/workflows/`에 워크플로우 정의되어 있음. 망분리 환경에선 무시하고 사내 CI(Jenkins/GitLab 등)에서 `make check` 호출.
+
+## OpenTelemetry
+
+로컬: 콘솔 익스포터 항상 ON, 외부 의존성 0.
+OTLP 엔드포인트로 보내려면:
+- backend: `MANAGEMENT_OTLP_TRACING_ENDPOINT=http://collector:4318/v1/traces`
+- ai-service: `OTEL_EXPORTER_OTLP_ENDPOINT=http://collector:4318`
+완전 비활성: ai-service만 `OTEL_SDK_DISABLED=true` 지원.

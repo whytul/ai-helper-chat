@@ -8,9 +8,7 @@ from ai_helper_ai.services import chat_service
 
 
 def _fake_completion(content: str) -> SimpleNamespace:
-    return SimpleNamespace(
-        choices=[SimpleNamespace(message=SimpleNamespace(content=content))]
-    )
+    return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content))])
 
 
 @pytest.mark.asyncio

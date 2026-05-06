@@ -13,26 +13,26 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/chat")
 public class ChatController {
 
-    private final AiServiceClient aiServiceClient;
-    private final AiServiceProperties props;
+  private final AiServiceClient aiServiceClient;
+  private final AiServiceProperties props;
 
-    public ChatController(AiServiceClient aiServiceClient, AiServiceProperties props) {
-        this.aiServiceClient = aiServiceClient;
-        this.props = props;
-    }
+  public ChatController(AiServiceClient aiServiceClient, AiServiceProperties props) {
+    this.aiServiceClient = aiServiceClient;
+    this.props = props;
+  }
 
-    @PostMapping
-    public ChatResponse chat(@RequestBody ChatRequest request) {
-        var aiReq = new AiServiceDtos.ChatRequest(
-                List.of(new AiServiceDtos.Message("user", request.message())),
-                props.defaultModel(),
-                0.3
-        );
-        var aiRes = aiServiceClient.chat(aiReq);
-        return new ChatResponse(aiRes.content());
-    }
+  @PostMapping
+  public ChatResponse chat(@RequestBody ChatRequest request) {
+    var aiReq =
+        new AiServiceDtos.ChatRequest(
+            List.of(new AiServiceDtos.Message("user", request.message())),
+            props.defaultModel(),
+            0.3);
+    var aiRes = aiServiceClient.chat(aiReq);
+    return new ChatResponse(aiRes.content());
+  }
 
-    public record ChatRequest(String message) {}
+  public record ChatRequest(String message) {}
 
-    public record ChatResponse(String content) {}
+  public record ChatResponse(String content) {}
 }

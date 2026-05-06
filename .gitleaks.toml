@@ -1,0 +1,16 @@
+# gitleaks 설정 — 기본 룰셋 사용 + 우리 프로젝트 특화 allowlist
+# 참고: https://github.com/gitleaks/gitleaks
+[extend]
+useDefault = true
+
+[allowlist]
+description = "공통 false positive 예외"
+paths = [
+  '''^.*\.lock$''',
+  '''^backend/gradle/wrapper/.*''',
+  '''^.*\.example$''',
+]
+# Ollama dummy api-key like "not-needed" / "ollama" 는 시크릿 아님
+regexes = [
+  '''api[-_]?key[\"'\s:=]*(?:not-needed|ollama|dev|test-key|placeholder)''',
+]

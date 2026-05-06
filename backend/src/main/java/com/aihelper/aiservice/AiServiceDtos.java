@@ -3,11 +3,11 @@ package com.aihelper.aiservice;
 import java.util.List;
 
 public final class AiServiceDtos {
-    private AiServiceDtos() {}
+  private AiServiceDtos() {}
 
-    public record Message(String role, String content) {}
+  public record Message(String role, String content) {}
 
-    public record ChatRequest(List<Message> messages, String model, Double temperature) {}
+  public record ChatRequest(List<Message> messages, String model, Double temperature) {}
 
-    public record ChatResponse(String content, String model) {}
+  public record ChatResponse(String content, String model) {}
 }
