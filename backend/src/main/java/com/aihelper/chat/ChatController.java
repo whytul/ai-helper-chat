@@ -4,12 +4,10 @@ import com.aihelper.aiservice.AiServiceClient;
 import com.aihelper.aiservice.AiServiceDtos;
 import com.aihelper.aiservice.AiServiceProperties;
 import java.util.List;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/chat")
@@ -30,12 +28,8 @@ public class ChatController {
                 props.defaultModel(),
                 0.3
         );
-        try {
-            var aiRes = aiServiceClient.chat(aiReq);
-            return new ChatResponse(aiRes.content());
-        } catch (AiServiceClient.AiServiceException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, e.getMessage(), e);
-        }
+        var aiRes = aiServiceClient.chat(aiReq);
+        return new ChatResponse(aiRes.content());
     }
 
     public record ChatRequest(String message) {}
