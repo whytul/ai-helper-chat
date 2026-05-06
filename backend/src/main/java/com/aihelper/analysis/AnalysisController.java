@@ -1,5 +1,6 @@
 package com.aihelper.analysis;
 
+import java.util.List;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -19,6 +20,12 @@ public class AnalysisController {
   @PostMapping(value = "/file", consumes = MediaType.APPLICATION_JSON_VALUE)
   public AnalysisDtos.JavaSourceAnalysis analyze(@RequestBody AnalyzeRequest req) {
     return service.analyze(req.source());
+  }
+
+  @PostMapping(value = "/controllers", consumes = MediaType.APPLICATION_JSON_VALUE)
+  public List<AnalysisDtos.ControllerApiAnalysis> analyzeControllers(
+      @RequestBody AnalyzeRequest req) {
+    return service.analyzeControllers(req.source());
   }
 
   public record AnalyzeRequest(String source) {}

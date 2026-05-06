@@ -1,5 +1,6 @@
 package com.aihelper.analysis;
 
+import com.aihelper.analysis.AnalysisDtos.AnnotationAnalysis;
 import com.aihelper.analysis.AnalysisDtos.FieldAnalysis;
 import com.aihelper.analysis.AnalysisDtos.JavaSourceAnalysis;
 import com.aihelper.analysis.AnalysisDtos.MethodAnalysis;
@@ -17,10 +18,16 @@ import com.github.javaparser.ast.body.RecordDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.ast.body.VariableDeclarator;
 import com.github.javaparser.ast.expr.AnnotationExpr;
+import com.github.javaparser.ast.expr.Expression;
+import com.github.javaparser.ast.expr.NormalAnnotationExpr;
+import com.github.javaparser.ast.expr.SingleMemberAnnotationExpr;
+import com.github.javaparser.ast.expr.StringLiteralExpr;
 import com.github.javaparser.ast.nodeTypes.NodeWithAnnotations;
 import com.github.javaparser.ast.nodeTypes.NodeWithModifiers;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Maps a parsed JavaParser CompilationUnit into our AnalysisDtos record tree. Constructors are
@@ -44,7 +51,7 @@ public class JavaSourceAnalyzer {
 
     String kind = kindOf(td);
     List<String> modifiers = modifiersOf(td);
-    List<String> annotations = annotationsOf(td);
+    List<AnnotationAnalysis> annotations = annotationsOf(td);
 
     List<FieldAnalysis> fields = new ArrayList<>();
     List<MethodAnalysis> methods = new ArrayList<>();
@@ -71,7 +78,10 @@ public class JavaSourceAnalyzer {
                 md.getNameAsString(),
                 md.getTypeAsString(),
                 md.getParameters().stream()
-                    .map(p -> new ParameterAnalysis(p.getNameAsString(), p.getTypeAsString()))
+                    .map(
+                        p ->
+                            new ParameterAnalysis(
+                                p.getNameAsString(), p.getTypeAsString(), annotationsOf(p)))
                     .toList(),
                 modifiersOf(md),
                 annotationsOf(md),
@@ -99,7 +109,23 @@ public class JavaSourceAnalyzer {
     return node.getModifiers().stream().map(m -> m.getKeyword().asString()).toList();
   }
 
-  private static List<String> annotationsOf(NodeWithAnnotations<?> node) {
-    return node.getAnnotations().stream().map(AnnotationExpr::getNameAsString).toList();
+  private static List<AnnotationAnalysis> annotationsOf(NodeWithAnnotations<?> node) {
+    return node.getAnnotations().stream().map(JavaSourceAnalyzer::toAnnotation).toList();
+  }
+
+  private static AnnotationAnalysis toAnnotation(AnnotationExpr expr) {
+    String name = expr.getNameAsString();
+    Map<String, String> args = new LinkedHashMap<>();
+    if (expr instanceof SingleMemberAnnotationExpr single) {
+      args.put("value", exprToString(single.getMemberValue()));
+    } else if (expr instanceof NormalAnnotationExpr normal) {
+      normal.getPairs().forEach(p -> args.put(p.getNameAsString(), exprToString(p.getValue())));
+    }
+    return new AnnotationAnalysis(name, args);
+  }
+
+  private static String exprToString(Expression expr) {
+    if (expr instanceof StringLiteralExpr s) return s.getValue();
+    return expr.toString();
   }
 }

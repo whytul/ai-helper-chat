@@ -116,7 +116,7 @@ class JavaParserServiceTest {
   }
 
   @Test
-  void capturesTypeAndMethodAnnotations() {
+  void capturesTypeAndMethodAnnotationsWithArguments() {
     String src =
         """
         package com.example;
@@ -127,14 +127,25 @@ class JavaParserServiceTest {
         @RestController
         @RequestMapping("/api")
         public class Ctrl {
-            @GetMapping
+            @GetMapping("/hi")
             public String hi() { return "hi"; }
         }
         """;
 
     var ctrl = service.analyze(src).types().get(0);
-    assertThat(ctrl.annotations()).containsExactly("RestController", "RequestMapping");
-    assertThat(ctrl.methods().get(0).annotations()).containsExactly("GetMapping");
+    assertThat(ctrl.annotations())
+        .extracting(AnalysisDtos.AnnotationAnalysis::name)
+        .containsExactly("RestController", "RequestMapping");
+    var requestMapping =
+        ctrl.annotations().stream()
+            .filter(a -> a.name().equals("RequestMapping"))
+            .findFirst()
+            .get();
+    assertThat(requestMapping.arguments()).containsEntry("value", "/api");
+
+    var getMapping = ctrl.methods().get(0).annotations().get(0);
+    assertThat(getMapping.name()).isEqualTo("GetMapping");
+    assertThat(getMapping.arguments()).containsEntry("value", "/hi");
   }
 
   @Test

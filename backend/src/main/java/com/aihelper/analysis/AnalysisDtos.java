@@ -1,6 +1,7 @@
 package com.aihelper.analysis;
 
 import java.util.List;
+import java.util.Map;
 
 public final class AnalysisDtos {
   private AnalysisDtos() {}
@@ -13,21 +14,45 @@ public final class AnalysisDtos {
       String fullyQualifiedName,
       String kind,
       List<String> modifiers,
-      List<String> annotations,
+      List<AnnotationAnalysis> annotations,
       List<FieldAnalysis> fields,
       List<MethodAnalysis> methods,
       List<TypeAnalysis> nestedTypes) {}
 
   public record FieldAnalysis(
-      String name, String type, List<String> modifiers, List<String> annotations) {}
+      String name, String type, List<String> modifiers, List<AnnotationAnalysis> annotations) {}
 
   public record MethodAnalysis(
       String name,
       String returnType,
       List<ParameterAnalysis> parameters,
       List<String> modifiers,
-      List<String> annotations,
+      List<AnnotationAnalysis> annotations,
       String fqId) {}
 
-  public record ParameterAnalysis(String name, String type) {}
+  public record ParameterAnalysis(String name, String type, List<AnnotationAnalysis> annotations) {}
+
+  /**
+   * Annotation with its argument values. Marker annotations have an empty {@code arguments} map.
+   * Single-member annotations expose the value under key {@code "value"}.
+   */
+  public record AnnotationAnalysis(String name, Map<String, String> arguments) {}
+
+  // ── Controller API specialized view (W5) ────────────────────────────────────
+
+  public record ControllerApiAnalysis(String typeFqn, List<EndpointAnalysis> endpoints) {}
+
+  public record EndpointAnalysis(
+      String fqId,
+      String httpMethod,
+      String path,
+      List<EndpointParameter> parameters,
+      EndpointBody requestBody,
+      String responseType,
+      List<String> consumes,
+      List<String> produces) {}
+
+  public record EndpointParameter(String name, String type, String in, boolean required) {}
+
+  public record EndpointBody(String type, boolean required) {}
 }
