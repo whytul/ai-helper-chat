@@ -72,8 +72,16 @@ public final class AnalysisDtos {
       JavaMethodMatch javaMethod,
       SqlAnalysis sqlAnalysis) {}
 
-  /** Best-effort SQL parse. {@code null} fields when JSqlParser can't parse the statement. */
-  public record SqlAnalysis(String statementType, List<String> tables) {}
+  /**
+   * Best-effort SQL parse. {@code null} fields when JSqlParser can't parse the statement. {@code
+   * confidence} is {@code HIGH} for static parsing, {@code MEDIUM}/{@code LOW} for LLM-inferred.
+   */
+  public record SqlAnalysis(String statementType, List<String> tables, String confidence) {
+
+    public static SqlAnalysis high(String type, List<String> tables) {
+      return new SqlAnalysis(type, tables, "HIGH");
+    }
+  }
 
   public record JavaMethodMatch(String returnType, List<ParameterAnalysis> parameters) {}
 

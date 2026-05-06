@@ -7,12 +7,14 @@ import java.util.regex.Pattern;
 import net.sf.jsqlparser.parser.CCJSqlParserUtil;
 import net.sf.jsqlparser.statement.Statement;
 import net.sf.jsqlparser.util.TablesNamesFinder;
+import org.springframework.stereotype.Component;
 
 /**
  * Best-effort SQL parser using JSqlParser. Returns {@code null} when parsing fails (e.g., MyBatis
  * dynamic SQL with {@code <if>} / {@code <foreach>} that leaks into the text). Callers must accept
  * a null result.
  */
+@Component
 public class SqlAnalyzer {
 
   private static final Pattern MYBATIS_PARAM = Pattern.compile("[#$]\\{[^}]+}");
@@ -34,7 +36,7 @@ public class SqlAnalyzer {
     try {
       Statement stmt = CCJSqlParserUtil.parse(preprocessed);
       List<String> tables = new ArrayList<>(new TablesNamesFinder<>().getTables(stmt));
-      return new SqlAnalysis(normalizeType(stmt.getClass().getSimpleName()), tables);
+      return SqlAnalysis.high(normalizeType(stmt.getClass().getSimpleName()), tables);
     } catch (Exception e) {
       return null;
     }

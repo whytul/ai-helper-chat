@@ -5,13 +5,19 @@ import com.aihelper.analysis.AnalysisDtos.JavaSourceAnalysis;
 import com.aihelper.analysis.AnalysisDtos.MapperStatement;
 import com.aihelper.analysis.AnalysisDtos.MethodAnalysis;
 import com.aihelper.analysis.AnalysisDtos.MyBatisMapperAnalysis;
+import com.aihelper.analysis.AnalysisDtos.ParameterAnalysis;
+import com.aihelper.analysis.AnalysisDtos.SqlAnalysis;
 import com.aihelper.analysis.AnalysisDtos.TypeAnalysis;
+import com.aihelper.analysis.SqlInferenceFallback.FallbackContext;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.w3c.dom.Document;
@@ -29,7 +35,11 @@ public class MyBatisMapperAnalyzer {
   private static final List<String> STATEMENT_TAGS =
       List.of("select", "insert", "update", "delete");
 
-  private final SqlAnalyzer sqlAnalyzer = new SqlAnalyzer();
+  private final SqlAnalysisCoordinator sqlCoordinator;
+
+  public MyBatisMapperAnalyzer(SqlAnalysisCoordinator sqlCoordinator) {
+    this.sqlCoordinator = sqlCoordinator;
+  }
 
   public MyBatisMapperAnalysis analyze(String xmlSource, JavaSourceAnalysis javaAnalysis) {
     Document doc = parse(xmlSource);
@@ -49,6 +59,7 @@ public class MyBatisMapperAnalyzer {
     MyBatisDynamicSqlFlattener flattener = new MyBatisDynamicSqlFlattener(fragments);
 
     List<MapperStatement> statements = new ArrayList<>();
+    Set<String> knownTables = new LinkedHashSet<>();
     NodeList children = root.getChildNodes();
     for (int i = 0; i < children.getLength(); i++) {
       Node n = children.item(i);
@@ -66,19 +77,43 @@ public class MyBatisMapperAnalyzer {
       JavaMethodMatch javaMatch =
           match == null ? null : new JavaMethodMatch(match.returnType(), match.parameters());
 
+      String parameterType = nullIfBlank(el.getAttribute("parameterType"));
+      String resultType = nullIfBlank(el.getAttribute("resultType"));
+      String resultMap = nullIfBlank(el.getAttribute("resultMap"));
+
+      FallbackContext ctx =
+          new FallbackContext(
+              sql,
+              tag.toUpperCase(),
+              parameterType,
+              resultType,
+              javaMethodSignature(match),
+              List.copyOf(knownTables));
+      SqlAnalysis sqlAnalysis = sqlCoordinator.analyze(ctx);
+      if (sqlAnalysis != null) {
+        knownTables.addAll(sqlAnalysis.tables());
+      }
+
       statements.add(
           new MapperStatement(
               id,
               fqId,
               tag.toUpperCase(),
               sql,
-              nullIfBlank(el.getAttribute("parameterType")),
-              nullIfBlank(el.getAttribute("resultType")),
-              nullIfBlank(el.getAttribute("resultMap")),
+              parameterType,
+              resultType,
+              resultMap,
               javaMatch,
-              sqlAnalyzer.analyzeOrNull(sql)));
+              sqlAnalysis));
     }
     return new MyBatisMapperAnalysis(namespace, javaFqn, statements);
+  }
+
+  private static String javaMethodSignature(MethodAnalysis m) {
+    if (m == null) return null;
+    String params =
+        m.parameters().stream().map(ParameterAnalysis::type).collect(Collectors.joining(", "));
+    return m.returnType() + " " + m.name() + "(" + params + ")";
   }
 
   private Document parse(String xmlSource) {

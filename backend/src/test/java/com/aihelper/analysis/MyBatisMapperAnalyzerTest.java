@@ -188,6 +188,42 @@ class MyBatisMapperAnalyzerTest {
   }
 
   @Test
+  void llmFallbackIsInvokedForUnparseableSqlAndReceivesKnownTables() {
+    // First statement: parses statically, contributes 'users' to known tables.
+    // Second statement: deliberately broken — MyBatis 동적 SQL fragments that the flattener won't
+    // fully clean (e.g., dangling AND outside <where>). Falls back to the mock LLM.
+    String xml =
+        """
+        <?xml version="1.0"?>
+        <mapper namespace="com.foo.M">
+          <select id="ok">SELECT * FROM users WHERE id = #{id}</select>
+          <select id="broken">SELECT * FROM AND name = #{n}</select>
+        </mapper>
+        """;
+    var captured = new java.util.ArrayList<SqlInferenceFallback.FallbackContext>();
+    SqlInferenceFallback fallback =
+        ctx -> {
+          captured.add(ctx);
+          // LLM returns HIGH; since 'users' is in knownTables, grounding leaves it HIGH.
+          return new AnalysisDtos.SqlAnalysis("SELECT", java.util.List.of("users"), "HIGH");
+        };
+    var coord = new SqlAnalysisCoordinator(new SqlAnalyzer(), fallback);
+    var svc = new JavaParserService(coord);
+
+    var result = svc.analyzeMyBatisMapper(xml, null);
+    var stmts = result.statements();
+    assertThat(stmts).hasSize(2);
+    assertThat(stmts.get(0).sqlAnalysis().confidence()).isEqualTo("HIGH");
+    assertThat(stmts.get(1).sqlAnalysis()).isNotNull();
+    assertThat(stmts.get(1).sqlAnalysis().confidence())
+        .isEqualTo("HIGH"); // not demoted: 'users' known
+    // Fallback was invoked once with knownTables containing 'users'
+    assertThat(captured).hasSize(1);
+    assertThat(captured.get(0).knownTables()).containsExactly("users");
+    assertThat(captured.get(0).statementTypeHint()).isEqualTo("SELECT");
+  }
+
+  @Test
   void joinAcrossDynamicTagsExtractsBothTables() {
     String xml =
         """

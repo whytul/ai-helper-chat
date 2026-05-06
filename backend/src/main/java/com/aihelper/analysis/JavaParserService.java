@@ -13,6 +13,7 @@ import com.github.javaparser.ParserConfiguration.LanguageLevel;
 import com.github.javaparser.ast.CompilationUnit;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -21,11 +22,18 @@ public class JavaParserService {
   private final JavaParser parser;
   private final JavaSourceAnalyzer analyzer = new JavaSourceAnalyzer();
   private final ControllerApiAnalyzer controllerAnalyzer = new ControllerApiAnalyzer();
-  private final MyBatisMapperAnalyzer mybatisAnalyzer = new MyBatisMapperAnalyzer();
+  private final MyBatisMapperAnalyzer mybatisAnalyzer;
   private final JpaEntityAnalyzer entityAnalyzer = new JpaEntityAnalyzer();
 
+  /** Convenience constructor for tests — wires a coordinator with no LLM fallback (static-only). */
   public JavaParserService() {
+    this(new SqlAnalysisCoordinator(new SqlAnalyzer(), ctx -> null));
+  }
+
+  @Autowired
+  public JavaParserService(SqlAnalysisCoordinator sqlCoordinator) {
     this.parser = new JavaParser(new ParserConfiguration().setLanguageLevel(LanguageLevel.JAVA_21));
+    this.mybatisAnalyzer = new MyBatisMapperAnalyzer(sqlCoordinator);
   }
 
   public JavaSourceAnalysis analyze(String source) {
