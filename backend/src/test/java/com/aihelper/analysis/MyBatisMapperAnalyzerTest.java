@@ -99,4 +99,111 @@ class MyBatisMapperAnalyzerTest {
     assertThatThrownBy(() -> service.analyzeMyBatisMapper("<not closed", null))
         .isInstanceOf(AnalysisException.class);
   }
+
+  // ── Dynamic SQL integration: sqlAnalysis must be populated after flattening ──
+
+  @Test
+  void dynamicSqlWithWhereAndIfFlattensAndParses() {
+    String xml =
+        """
+        <?xml version="1.0"?>
+        <mapper namespace="com.foo.UserMapper">
+          <select id="search" resultType="User">
+            SELECT * FROM users
+            <where>
+              <if test="name != null">AND name = #{name}</if>
+              <if test="dept != null">AND dept_code = #{dept}</if>
+            </where>
+          </select>
+        </mapper>
+        """;
+    var stmt = service.analyzeMyBatisMapper(xml, null).statements().get(0);
+    assertThat(stmt.sql()).contains("WHERE");
+    assertThat(stmt.sqlAnalysis()).isNotNull();
+    assertThat(stmt.sqlAnalysis().tables()).containsExactly("users");
+    assertThat(stmt.sqlAnalysis().statementType()).isEqualTo("SELECT");
+  }
+
+  @Test
+  void dynamicSqlWithSetUpdateFlattensAndParses() {
+    String xml =
+        """
+        <?xml version="1.0"?>
+        <mapper namespace="com.foo.UserMapper">
+          <update id="update">
+            UPDATE users
+            <set>
+              <if test="name != null">name = #{name},</if>
+              <if test="email != null">email = #{email},</if>
+            </set>
+            WHERE id = #{id}
+          </update>
+        </mapper>
+        """;
+    var stmt = service.analyzeMyBatisMapper(xml, null).statements().get(0);
+    assertThat(stmt.sqlAnalysis()).isNotNull();
+    assertThat(stmt.sqlAnalysis().statementType()).isEqualTo("UPDATE");
+    assertThat(stmt.sqlAnalysis().tables()).containsExactly("users");
+  }
+
+  @Test
+  void includeAndForeachAreInlinedAndParsed() {
+    String xml =
+        """
+        <?xml version="1.0"?>
+        <mapper namespace="com.foo.UserMapper">
+          <sql id="cols">id, name, email</sql>
+          <select id="byIds" resultType="User">
+            SELECT <include refid="cols"/> FROM users WHERE id IN
+            <foreach collection="ids" item="i" separator="," open="(" close=")">#{i}</foreach>
+          </select>
+        </mapper>
+        """;
+    var stmt = service.analyzeMyBatisMapper(xml, null).statements().get(0);
+    assertThat(stmt.sql()).contains("id, name, email");
+    assertThat(stmt.sql()).contains("( ? )");
+    assertThat(stmt.sqlAnalysis()).isNotNull();
+    assertThat(stmt.sqlAnalysis().tables()).containsExactly("users");
+  }
+
+  @Test
+  void chooseAllBranchesParseable() {
+    String xml =
+        """
+        <?xml version="1.0"?>
+        <mapper namespace="com.foo.OrderMapper">
+          <select id="search" resultType="Order">
+            SELECT * FROM orders WHERE 1=1
+            <choose>
+              <when test="byUser">AND user_id = #{u}</when>
+              <when test="byDate">AND created_at &gt; #{d}</when>
+              <otherwise>AND status = 'OPEN'</otherwise>
+            </choose>
+          </select>
+        </mapper>
+        """;
+    var stmt = service.analyzeMyBatisMapper(xml, null).statements().get(0);
+    assertThat(stmt.sqlAnalysis()).isNotNull();
+    assertThat(stmt.sqlAnalysis().tables()).containsExactly("orders");
+  }
+
+  @Test
+  void joinAcrossDynamicTagsExtractsBothTables() {
+    String xml =
+        """
+        <?xml version="1.0"?>
+        <mapper namespace="com.foo.UserMapper">
+          <select id="findWithDept" resultType="User">
+            SELECT u.* FROM users u
+            JOIN departments d ON u.dept_id = d.id
+            <where>
+              <if test="active">AND u.active = true</if>
+            </where>
+          </select>
+        </mapper>
+        """;
+    var stmt = service.analyzeMyBatisMapper(xml, null).statements().get(0);
+    assertThat(stmt.sqlAnalysis()).isNotNull();
+    assertThat(stmt.sqlAnalysis().tables()).containsExactlyInAnyOrder("users", "departments");
+  }
 }

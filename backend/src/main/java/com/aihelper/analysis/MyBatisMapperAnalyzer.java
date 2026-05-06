@@ -45,6 +45,9 @@ public class MyBatisMapperAnalyzer {
     Map<String, MethodAnalysis> javaMethods = indexJavaMethods(javaAnalysis, namespace);
     String javaFqn = findMatchingTypeFqn(javaAnalysis, namespace);
 
+    Map<String, Element> fragments = MyBatisDynamicSqlFlattener.collectSqlFragments(root);
+    MyBatisDynamicSqlFlattener flattener = new MyBatisDynamicSqlFlattener(fragments);
+
     List<MapperStatement> statements = new ArrayList<>();
     NodeList children = root.getChildNodes();
     for (int i = 0; i < children.getLength(); i++) {
@@ -57,7 +60,7 @@ public class MyBatisMapperAnalyzer {
       String id = el.getAttribute("id");
       if (id == null || id.isBlank()) continue;
       String fqId = namespace + "." + id;
-      String sql = collapseWhitespace(el.getTextContent());
+      String sql = flattener.flatten(el);
 
       MethodAnalysis match = javaMethods.get(id);
       JavaMethodMatch javaMatch =
@@ -123,10 +126,5 @@ public class MyBatisMapperAnalyzer {
 
   private static String nullIfBlank(String s) {
     return (s == null || s.isBlank()) ? null : s;
-  }
-
-  private static String collapseWhitespace(String s) {
-    if (s == null) return "";
-    return s.replaceAll("\\s+", " ").trim();
   }
 }
