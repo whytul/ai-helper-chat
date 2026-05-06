@@ -69,7 +69,11 @@ public final class AnalysisDtos {
       String parameterType,
       String resultType,
       String resultMap,
-      JavaMethodMatch javaMethod) {}
+      JavaMethodMatch javaMethod,
+      SqlAnalysis sqlAnalysis) {}
+
+  /** Best-effort SQL parse. {@code null} fields when JSqlParser can't parse the statement. */
+  public record SqlAnalysis(String statementType, List<String> tables) {}
 
   public record JavaMethodMatch(String returnType, List<ParameterAnalysis> parameters) {}
 

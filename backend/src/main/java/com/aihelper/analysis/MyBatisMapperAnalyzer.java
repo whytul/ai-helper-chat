@@ -29,6 +29,8 @@ public class MyBatisMapperAnalyzer {
   private static final List<String> STATEMENT_TAGS =
       List.of("select", "insert", "update", "delete");
 
+  private final SqlAnalyzer sqlAnalyzer = new SqlAnalyzer();
+
   public MyBatisMapperAnalysis analyze(String xmlSource, JavaSourceAnalysis javaAnalysis) {
     Document doc = parse(xmlSource);
     Element root = doc.getDocumentElement();
@@ -70,7 +72,8 @@ public class MyBatisMapperAnalyzer {
               nullIfBlank(el.getAttribute("parameterType")),
               nullIfBlank(el.getAttribute("resultType")),
               nullIfBlank(el.getAttribute("resultMap")),
-              javaMatch));
+              javaMatch,
+              sqlAnalyzer.analyzeOrNull(sql)));
     }
     return new MyBatisMapperAnalysis(namespace, javaFqn, statements);
   }
