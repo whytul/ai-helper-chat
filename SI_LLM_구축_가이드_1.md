@@ -413,29 +413,29 @@ public class ArtifactGenerationService {
 
 ### Phase 0: 사전 준비 (1주)
 
-- [ ] GPU 서버 확보 (**RTX 4090 또는 5090**)
-- [ ] **M1 Pro 32GB 이상 맥북** (개발용, Gemma 4 26B A4B 가능)
-- [ ] Java 21 LTS, Python 3.12+ 환경
-- [ ] Docker, Docker Compose 설치
-- [ ] **Gemma 4 라이선스 동의** (Google AI Studio)
-- [ ] 샘플 분석 대상 Spring Boot 프로젝트
+- [ ] GPU 서버 확보 (**RTX 4090 또는 5090**) — 미진행, 추후 운영 환경 결정 시
+- [ ] **M1 Pro 32GB 이상 맥북** (개발용, Gemma 4 26B A4B 가능) — 사용자 보유 하드웨어로 26B 불가, e4b로 대체
+- [x] Java 21 LTS, Python 3.12+ 환경
+- [ ] Docker, Docker Compose 설치 — 현 단계 미사용 (망분리 고려, 로컬 프로세스로 운용)
+- [ ] **Gemma 4 라이선스 동의** (Google AI Studio) — 사용자 확인 필요
+- [ ] 샘플 분석 대상 Spring Boot 프로젝트 — Phase 2 진입 시 필요
 
 ### Phase 1: 기반 인프라 (2주)
 
 #### Week 1
-- [ ] PostgreSQL 16, Redis 7, Qdrant 1.12+ Docker Compose
-- [ ] Spring Boot 3.4 + Spring AI 1.0 프로젝트
-- [ ] FastAPI 프로젝트
-- [ ] **vLLM 0.19+ Docker로 Gemma 4 26B A4B 서빙**
-- [ ] 동작 확인
+- [ ] PostgreSQL 16, Redis 7, Qdrant 1.12+ Docker Compose — Phase 3 진입 시 (RAG/영속화)
+- [x] Spring Boot 3.4 + Spring AI 1.0 프로젝트 — Spring Boot 3.4.5 도입. **Spring AI는 Phase 1 W2에서 제거** (LLM 호출은 ai-service 위임 구조로 이행, `SECURITY_TODO.md`/PR 이력 참고)
+- [x] FastAPI 프로젝트 — `ai-service/`, FastAPI 0.115+ on uv/Python 3.12, 모듈 분리(schemas/services/routers/llm/middleware/errors/telemetry)
+- [ ] **vLLM 0.19+ Docker로 Gemma 4 26B A4B 서빙** — 하드웨어 제약으로 **Ollama + gemma4:e4b** 채택. 운영 진입 시 vLLM/26B로 갈아끼움 (env var `LLM_BASE_URL`/`LLM_MODEL` 변경만)
+- [x] 동작 확인 — backend → ai-service → Ollama 풀체인 검증 완료
 
 #### Week 2
-- [ ] Java ↔ Python 통신 (REST + gRPC 옵션)
-- [ ] Spring Security 인증·권한
-- [ ] 로깅·모니터링 (OpenTelemetry)
-- [ ] CI/CD 파이프라인
+- [x] Java ↔ Python 통신 (REST + gRPC 옵션) — REST 기반, 서비스 레이어 시그니처를 protobuf 친화적으로 정리해 향후 gRPC 전환 비용 최소화
+- [ ] Spring Security 인증·권한 — **의도적 연기**. 가벼운 토대(`X-User-Id`/`X-Request-Id` 헤더 + MDC/contextvars)만 박고 풀 인증은 운영 진입 직전 (`SECURITY_TODO.md` 참고)
+- [x] 로깅·모니터링 (OpenTelemetry) — micrometer-tracing-bridge-otel(backend) + opentelemetry-sdk(ai-service). 콘솔 익스포터 항상 ON, OTLP는 env var 토글, Docker 의존성 0
+- [x] CI/CD 파이프라인 — **offline-first**. `make check` 단일 진입점(ruff/Spotless/pytest/JUnit/gitleaks). GitHub Actions YAML은 옵션 아티팩트(`.github/workflows/`)
 
-**완료 기준**: 사용자 → Spring Boot → Gemma 4 → 응답 흐름 동작
+**완료 기준**: 사용자 → Spring Boot → Gemma 4 → 응답 흐름 동작 → ✅ 충족 (단, "Gemma 4"는 e4b)
 
 ### Phase 2: 코드 분석 엔진 (3주)
 

@@ -62,3 +62,39 @@ OTLP 엔드포인트로 보내려면:
 - backend: `MANAGEMENT_OTLP_TRACING_ENDPOINT=http://collector:4318/v1/traces`
 - ai-service: `OTEL_EXPORTER_OTLP_ENDPOINT=http://collector:4318`
 완전 비활성: ai-service만 `OTEL_SDK_DISABLED=true` 지원.
+
+## 환경 변수 정리
+
+| 변수 | 사용처 | 기본값 | 설명 |
+|---|---|---|---|
+| `LLM_BASE_URL` | ai-service | `http://localhost:11434/v1` | LLM 엔드포인트 (OpenAI compat) |
+| `LLM_MODEL` | ai-service | `gemma4:e4b` | 모델명 |
+| `LLM_API_KEY` | ai-service | `ollama` | API 키 (Ollama는 더미 OK) |
+| `LLM_TIMEOUT_S` | ai-service | `60` | LLM 호출 타임아웃(초) |
+| `APP_HOST` | ai-service | `0.0.0.0` | 바인드 호스트 |
+| `APP_PORT` | ai-service | `8000` | 바인드 포트 |
+| `AI_SERVICE_BASE_URL` | backend | `http://localhost:8000` | ai-service 위치 |
+| `AI_SERVICE_TIMEOUT_MS` | backend | `60000` | ai-service 호출 타임아웃(ms) |
+| `AI_SERVICE_DEFAULT_MODEL` | backend | `gemma4:e4b` | 기본 모델명 |
+| `OTEL_TRACING_SAMPLING` | backend | `1.0` | 트레이스 샘플링 비율 |
+| `MANAGEMENT_OTLP_TRACING_ENDPOINT` | backend | (unset) | 셋 시 OTLP 활성 |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | ai-service | (unset) | 셋 시 OTLP 활성 |
+| `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | ai-service | (unset) | 트레이스 전용 OTLP 엔드포인트 |
+| `OTEL_SDK_DISABLED` | ai-service | `false` | `true` 시 OTel 완전 비활성 |
+
+## 아키텍처
+
+```
+[클라이언트]
+    │  POST /api/chat (X-User-Id, X-Request-Id)
+    ▼
+[backend  :8080]                  ← Spring Boot 3.4.5, Java 21
+    │  비즈니스 / 컨텍스트(MDC) / OTel 자동 계측 / RestClient
+    │  POST /api/chat (+ traceparent)
+    ▼
+[ai-service :8000]                ← FastAPI 0.115+, Python 3.12 (uv)
+    │  LLM 게이트웨이 / contextvars / OTel SDK / httpx
+    │  POST /v1/chat/completions
+    ▼
+[Ollama   :11434]                 ← gemma4:e4b (운영 시 vLLM + 26B로 교체)
+```
