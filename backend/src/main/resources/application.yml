@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: ai-helper-backend
+
+ai-service:
+  base-url: ${AI_SERVICE_BASE_URL:http://localhost:8000}
+  timeout-ms: ${AI_SERVICE_TIMEOUT_MS:60000}
+  default-model: ${AI_SERVICE_DEFAULT_MODEL:gemma4:e4b}
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    com.aihelper: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [user=%X{userId:-?} req=%X{requestId:-?}] %logger{36} - %msg%n"
