@@ -1,6 +1,7 @@
 package com.aihelper.error;
 
 import com.aihelper.aiservice.AiServiceClient;
+import com.aihelper.analysis.AnalysisException;
 import com.github.javaparser.ParseProblemException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,6 +38,12 @@ public class GlobalExceptionHandler {
   public ResponseEntity<ApiError> handleMalformedBody(HttpMessageNotReadableException ex) {
     return ResponseEntity.status(HttpStatus.BAD_REQUEST)
         .body(ApiError.of("MALFORMED_REQUEST", "request body is malformed"));
+  }
+
+  @ExceptionHandler(AnalysisException.class)
+  public ResponseEntity<ApiError> handleAnalysisException(AnalysisException ex) {
+    return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+        .body(ApiError.of("ANALYSIS_ERROR", ex.getMessage()));
   }
 
   @ExceptionHandler(ParseProblemException.class)

@@ -55,4 +55,21 @@ public final class AnalysisDtos {
   public record EndpointParameter(String name, String type, String in, boolean required) {}
 
   public record EndpointBody(String type, boolean required) {}
+
+  // ── MyBatis Mapper specialized view (W5) ────────────────────────────────────
+
+  public record MyBatisMapperAnalysis(
+      String namespace, String javaSourceFqn, List<MapperStatement> statements) {}
+
+  public record MapperStatement(
+      String id,
+      String fqId,
+      String sqlType,
+      String sql,
+      String parameterType,
+      String resultType,
+      String resultMap,
+      JavaMethodMatch javaMethod) {}
+
+  public record JavaMethodMatch(String returnType, List<ParameterAnalysis> parameters) {}
 }

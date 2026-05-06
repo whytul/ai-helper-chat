@@ -2,6 +2,7 @@ package com.aihelper.analysis;
 
 import com.aihelper.analysis.AnalysisDtos.ControllerApiAnalysis;
 import com.aihelper.analysis.AnalysisDtos.JavaSourceAnalysis;
+import com.aihelper.analysis.AnalysisDtos.MyBatisMapperAnalysis;
 import com.aihelper.analysis.AnalysisDtos.TypeAnalysis;
 import com.github.javaparser.JavaParser;
 import com.github.javaparser.ParseProblemException;
@@ -19,6 +20,7 @@ public class JavaParserService {
   private final JavaParser parser;
   private final JavaSourceAnalyzer analyzer = new JavaSourceAnalyzer();
   private final ControllerApiAnalyzer controllerAnalyzer = new ControllerApiAnalyzer();
+  private final MyBatisMapperAnalyzer mybatisAnalyzer = new MyBatisMapperAnalyzer();
 
   public JavaParserService() {
     this.parser = new JavaParser(new ParserConfiguration().setLanguageLevel(LanguageLevel.JAVA_21));
@@ -33,6 +35,12 @@ public class JavaParserService {
     List<ControllerApiAnalysis> result = new ArrayList<>();
     collectControllers(sourceAnalysis.types(), result);
     return result;
+  }
+
+  public MyBatisMapperAnalysis analyzeMyBatisMapper(String xmlSource, String javaSource) {
+    JavaSourceAnalysis java =
+        (javaSource == null || javaSource.isBlank()) ? null : analyze(javaSource);
+    return mybatisAnalyzer.analyze(xmlSource, java);
   }
 
   private void collectControllers(List<TypeAnalysis> types, List<ControllerApiAnalysis> out) {

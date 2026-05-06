@@ -28,5 +28,12 @@ public class AnalysisController {
     return service.analyzeControllers(req.source());
   }
 
+  @PostMapping(value = "/mybatis", consumes = MediaType.APPLICATION_JSON_VALUE)
+  public AnalysisDtos.MyBatisMapperAnalysis analyzeMyBatis(@RequestBody MyBatisRequest req) {
+    return service.analyzeMyBatisMapper(req.xmlSource(), req.javaSource());
+  }
+
   public record AnalyzeRequest(String source) {}
+
+  public record MyBatisRequest(String xmlSource, String javaSource) {}
 }
