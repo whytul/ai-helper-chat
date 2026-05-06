@@ -1,6 +1,7 @@
 package com.aihelper.analysis;
 
 import com.aihelper.analysis.AnalysisDtos.ControllerApiAnalysis;
+import com.aihelper.analysis.AnalysisDtos.EntityAnalysis;
 import com.aihelper.analysis.AnalysisDtos.JavaSourceAnalysis;
 import com.aihelper.analysis.AnalysisDtos.MyBatisMapperAnalysis;
 import com.aihelper.analysis.AnalysisDtos.TypeAnalysis;
@@ -21,6 +22,7 @@ public class JavaParserService {
   private final JavaSourceAnalyzer analyzer = new JavaSourceAnalyzer();
   private final ControllerApiAnalyzer controllerAnalyzer = new ControllerApiAnalyzer();
   private final MyBatisMapperAnalyzer mybatisAnalyzer = new MyBatisMapperAnalyzer();
+  private final JpaEntityAnalyzer entityAnalyzer = new JpaEntityAnalyzer();
 
   public JavaParserService() {
     this.parser = new JavaParser(new ParserConfiguration().setLanguageLevel(LanguageLevel.JAVA_21));
@@ -41,6 +43,20 @@ public class JavaParserService {
     JavaSourceAnalysis java =
         (javaSource == null || javaSource.isBlank()) ? null : analyze(javaSource);
     return mybatisAnalyzer.analyze(xmlSource, java);
+  }
+
+  public List<EntityAnalysis> analyzeEntities(String source) {
+    JavaSourceAnalysis sourceAnalysis = analyze(source);
+    List<EntityAnalysis> result = new ArrayList<>();
+    collectEntities(sourceAnalysis.types(), result);
+    return result;
+  }
+
+  private void collectEntities(List<TypeAnalysis> types, List<EntityAnalysis> out) {
+    for (TypeAnalysis t : types) {
+      entityAnalyzer.analyze(t).ifPresent(out::add);
+      collectEntities(t.nestedTypes(), out);
+    }
   }
 
   private void collectControllers(List<TypeAnalysis> types, List<ControllerApiAnalysis> out) {

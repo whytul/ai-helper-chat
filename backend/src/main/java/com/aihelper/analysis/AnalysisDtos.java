@@ -72,4 +72,24 @@ public final class AnalysisDtos {
       JavaMethodMatch javaMethod) {}
 
   public record JavaMethodMatch(String returnType, List<ParameterAnalysis> parameters) {}
+
+  // ── JPA Entity specialized view (W5) ────────────────────────────────────────
+
+  public record EntityAnalysis(
+      String typeFqn,
+      String tableName,
+      List<EntityColumn> columns,
+      List<EntityRelation> relations) {}
+
+  public record EntityColumn(
+      String fieldName,
+      String columnName,
+      String type,
+      boolean primaryKey,
+      boolean generated,
+      Boolean nullable,
+      Integer length) {}
+
+  public record EntityRelation(
+      String fieldName, String kind, String targetType, String mappedBy, String joinColumn) {}
 }
