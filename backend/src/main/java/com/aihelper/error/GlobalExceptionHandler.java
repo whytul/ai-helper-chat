@@ -1,6 +1,7 @@
 package com.aihelper.error;
 
 import com.aihelper.aiservice.AiServiceClient;
+import com.github.javaparser.ParseProblemException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -36,6 +37,20 @@ public class GlobalExceptionHandler {
   public ResponseEntity<ApiError> handleMalformedBody(HttpMessageNotReadableException ex) {
     return ResponseEntity.status(HttpStatus.BAD_REQUEST)
         .body(ApiError.of("MALFORMED_REQUEST", "request body is malformed"));
+  }
+
+  @ExceptionHandler(ParseProblemException.class)
+  public ResponseEntity<ApiError> handleParseProblem(ParseProblemException ex) {
+    String detail =
+        ex.getProblems().stream()
+            .map(com.github.javaparser.Problem::getMessage)
+            .collect(java.util.stream.Collectors.joining("; "));
+    if (detail.isEmpty()) {
+      detail = "invalid Java source";
+    }
+    log.warn("Java parse failed: {}", detail);
+    return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+        .body(ApiError.of("PARSE_ERROR", "Java source parse failed: " + detail));
   }
 
   @ExceptionHandler(Exception.class)

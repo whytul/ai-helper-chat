@@ -44,4 +44,13 @@ class GlobalExceptionHandlerTest {
     assertThat(res.getBody().code()).isEqualTo("INTERNAL_ERROR");
     assertThat(res.getBody().message()).doesNotContain("internals leaked");
   }
+
+  @Test
+  void parseProblemException_returns400WithCode() {
+    var ex = new com.github.javaparser.ParseProblemException(java.util.List.of());
+    var res = handler.handleParseProblem(ex);
+
+    assertThat(res.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    assertThat(res.getBody().code()).isEqualTo("PARSE_ERROR");
+  }
 }
