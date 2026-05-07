@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ai-helper-postgres
+    environment:
+      POSTGRES_DB: aihelper
+      POSTGRES_USER: aihelper
+      POSTGRES_PASSWORD: aihelper
+    ports:
+      - "5432:5432"
+    volumes:
+      - ai-helper-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aihelper -d aihelper"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  ai-helper-pgdata:

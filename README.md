@@ -26,6 +26,21 @@ curl -X POST http://localhost:8080/api/chat \
   -d '{"message":"안녕"}'
 ```
 
+## DB (Postgres + Flyway)
+
+backend 는 PostgreSQL 16 에 분석 결과를 영속화한다. 스키마는 Flyway 가 관리 — `backend/src/main/resources/db/migration/V*.sql`.
+
+### 로컬 실행
+
+```bash
+docker compose up -d postgres        # 한 번만 (포트 5432, 볼륨 ai-helper-pgdata)
+cd backend && ./gradlew bootRun       # Spring 부팅 시 Flyway 가 V1+ 자동 적용
+```
+
+### 테스트 datasource
+
+현재 단계의 단위 테스트는 datasource 를 요구하지 않음 (분석 모듈은 in-memory). `@SpringBootTest` 기반 컨텍스트 로드 테스트는 의도적으로 **미도입** — JPA repository 테스트가 실제로 필요해지는 영속화 layer 단계에서 testcontainers 를 도입할 예정. 그때 망분리 (Docker 가능/금지) 시나리오 분기 가이드도 같이 박힘.
+
 ## 품질 가드 (로컬에서 실행)
 
 망분리 환경에서도 동일하게 동작. 머지 전 `make check`만 통과하면 됨.
@@ -76,6 +91,9 @@ OTLP 엔드포인트로 보내려면:
 | `AI_SERVICE_BASE_URL` | backend | `http://localhost:8000` | ai-service 위치 |
 | `AI_SERVICE_TIMEOUT_MS` | backend | `60000` | ai-service 호출 타임아웃(ms) |
 | `AI_SERVICE_DEFAULT_MODEL` | backend | `gemma4:e4b` | 기본 모델명 |
+| `SPRING_DATASOURCE_URL` | backend | `jdbc:postgresql://localhost:5432/aihelper` | DB JDBC URL |
+| `SPRING_DATASOURCE_USERNAME` | backend | `aihelper` | DB user |
+| `SPRING_DATASOURCE_PASSWORD` | backend | `aihelper` | DB password |
 | `OTEL_TRACING_SAMPLING` | backend | `1.0` | 트레이스 샘플링 비율 |
 | `MANAGEMENT_OTLP_TRACING_ENDPOINT` | backend | (unset) | 셋 시 OTLP 활성 |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | ai-service | (unset) | 셋 시 OTLP 활성 |
