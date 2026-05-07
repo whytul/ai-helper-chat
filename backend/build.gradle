@@ -8,9 +8,12 @@ plugins {
 group = 'com.aihelper'
 version = '0.0.1-SNAPSHOT'
 
+def daemonJvm = new Properties()
+file('gradle/gradle-daemon-jvm.properties').withReader { daemonJvm.load(it) }
+
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(daemonJvm.toolchainVersion as int)
     }
 }
 
