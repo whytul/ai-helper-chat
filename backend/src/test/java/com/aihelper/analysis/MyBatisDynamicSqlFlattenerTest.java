@@ -186,6 +186,80 @@ class MyBatisDynamicSqlFlattenerTest {
     assertThat(sql).isEqualTo("SELECT FROM users");
   }
 
+  // ── <include> from external mapper (FQ refid) ──────────────────────────────
+
+  @Test
+  void includeInlinesFragmentFromExternalMapperByFqRefid() throws Exception {
+    var externalMapper =
+        parse(
+                "<mapper namespace=\"common\"><sql id=\"audit\">created_at, updated_at</sql></mapper>")
+            .getDocumentElement();
+    var external = MyBatisDynamicSqlFlattener.collectFqSqlFragments("common", externalMapper);
+
+    String localMapper =
+        "<mapper namespace=\"x\">"
+            + "<select id=\"findAll\">SELECT id, <include refid=\"common.audit\"/> FROM users</select>"
+            + "</mapper>";
+    var doc = parse(localMapper);
+    var root = doc.getDocumentElement();
+    var local = MyBatisDynamicSqlFlattener.collectSqlFragments(root);
+    var flattener = new MyBatisDynamicSqlFlattener(local, external);
+    Element select = (Element) root.getElementsByTagName("select").item(0);
+
+    assertThat(flattener.flatten(select)).isEqualTo("SELECT id, created_at, updated_at FROM users");
+  }
+
+  @Test
+  void localFragmentTakesPrecedenceWhenRefidIsRawId() throws Exception {
+    // local has "audit", external has "x.audit" (different content). refid="audit" → local wins.
+    var externalMapper =
+        parse("<mapper namespace=\"x\"><sql id=\"audit\">EXTERNAL_COL</sql></mapper>")
+            .getDocumentElement();
+    var external = MyBatisDynamicSqlFlattener.collectFqSqlFragments("x", externalMapper);
+
+    String localMapper =
+        "<mapper namespace=\"y\">"
+            + "<sql id=\"audit\">LOCAL_COL</sql>"
+            + "<select id=\"f\">SELECT <include refid=\"audit\"/> FROM t</select>"
+            + "</mapper>";
+    var doc = parse(localMapper);
+    var root = doc.getDocumentElement();
+    var local = MyBatisDynamicSqlFlattener.collectSqlFragments(root);
+    var flattener = new MyBatisDynamicSqlFlattener(local, external);
+    Element select = (Element) root.getElementsByTagName("select").item(0);
+
+    assertThat(flattener.flatten(select)).isEqualTo("SELECT LOCAL_COL FROM t");
+  }
+
+  @Test
+  void externalFragmentMissingFallsBackGracefully() throws Exception {
+    String localMapper =
+        "<mapper namespace=\"y\">"
+            + "<select id=\"f\">SELECT <include refid=\"ghost.frag\"/> FROM t</select>"
+            + "</mapper>";
+    var doc = parse(localMapper);
+    var root = doc.getDocumentElement();
+    var flattener =
+        new MyBatisDynamicSqlFlattener(
+            MyBatisDynamicSqlFlattener.collectSqlFragments(root), java.util.Map.of());
+    Element select = (Element) root.getElementsByTagName("select").item(0);
+
+    assertThat(flattener.flatten(select)).isEqualTo("SELECT FROM t");
+  }
+
+  @Test
+  void collectFqSqlFragmentsKeysByNamespaceDotId() throws Exception {
+    var mapper =
+        parse(
+                "<mapper namespace=\"a\">"
+                    + "<sql id=\"one\">x</sql>"
+                    + "<sql id=\"two\">y</sql>"
+                    + "</mapper>")
+            .getDocumentElement();
+    var fq = MyBatisDynamicSqlFlattener.collectFqSqlFragments("a", mapper);
+    assertThat(fq).containsOnlyKeys("a.one", "a.two");
+  }
+
   // ── <bind>, unknown tags ────────────────────────────────────────────────────
 
   @Test

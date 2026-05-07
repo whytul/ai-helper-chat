@@ -53,6 +53,13 @@ public class JavaParserService {
     return mybatisAnalyzer.analyze(xmlSource, java);
   }
 
+  public List<MyBatisMapperAnalysis> analyzeMyBatisBundle(
+      List<String> xmlSources, String javaSource) {
+    JavaSourceAnalysis java =
+        (javaSource == null || javaSource.isBlank()) ? null : analyze(javaSource);
+    return mybatisAnalyzer.analyzeAll(xmlSources, java);
+  }
+
   public List<EntityAnalysis> analyzeEntities(String source) {
     JavaSourceAnalysis sourceAnalysis = analyze(source);
     List<EntityAnalysis> result = new ArrayList<>();

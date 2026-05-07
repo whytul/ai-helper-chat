@@ -42,7 +42,36 @@ public class MyBatisMapperAnalyzer {
   }
 
   public MyBatisMapperAnalysis analyze(String xmlSource, JavaSourceAnalysis javaAnalysis) {
-    Document doc = parse(xmlSource);
+    return analyzeDoc(parse(xmlSource), javaAnalysis, Map.of());
+  }
+
+  /**
+   * Analyzes multiple mappers as a bundle: cross-mapper {@code <include refid="ns.id"/>} references
+   * are resolved against the union of all mappers' {@code <sql>} fragments.
+   */
+  public List<MyBatisMapperAnalysis> analyzeAll(
+      List<String> xmlSources, JavaSourceAnalysis javaAnalysis) {
+    List<Document> docs = new ArrayList<>();
+    for (String xml : xmlSources) {
+      docs.add(parse(xml));
+    }
+    Map<String, Element> externalFragments = new HashMap<>();
+    for (Document doc : docs) {
+      Element root = doc.getDocumentElement();
+      if (root == null || !"mapper".equals(root.getTagName())) continue;
+      String ns = root.getAttribute("namespace");
+      if (ns == null || ns.isBlank()) continue;
+      externalFragments.putAll(MyBatisDynamicSqlFlattener.collectFqSqlFragments(ns, root));
+    }
+    List<MyBatisMapperAnalysis> result = new ArrayList<>();
+    for (Document doc : docs) {
+      result.add(analyzeDoc(doc, javaAnalysis, externalFragments));
+    }
+    return result;
+  }
+
+  private MyBatisMapperAnalysis analyzeDoc(
+      Document doc, JavaSourceAnalysis javaAnalysis, Map<String, Element> externalFragments) {
     Element root = doc.getDocumentElement();
     if (root == null || !"mapper".equals(root.getTagName())) {
       throw new AnalysisException("XML root must be <mapper>, found: " + tagOrNull(root));
@@ -56,7 +85,8 @@ public class MyBatisMapperAnalyzer {
     String javaFqn = findMatchingTypeFqn(javaAnalysis, namespace);
 
     Map<String, Element> fragments = MyBatisDynamicSqlFlattener.collectSqlFragments(root);
-    MyBatisDynamicSqlFlattener flattener = new MyBatisDynamicSqlFlattener(fragments);
+    MyBatisDynamicSqlFlattener flattener =
+        new MyBatisDynamicSqlFlattener(fragments, externalFragments);
 
     List<MapperStatement> statements = new ArrayList<>();
     Set<String> knownTables = new LinkedHashSet<>();

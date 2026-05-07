@@ -223,6 +223,53 @@ class MyBatisMapperAnalyzerTest {
     assertThat(captured.get(0).statementTypeHint()).isEqualTo("SELECT");
   }
 
+  // ── analyzeAll: cross-mapper <include refid> ────────────────────────────────
+
+  @Test
+  void analyzeAllResolvesCrossMapperIncludeRefid() {
+    String common =
+        """
+        <?xml version="1.0"?>
+        <mapper namespace="com.foo.CommonMapper">
+          <sql id="audit">created_at, updated_at</sql>
+        </mapper>
+        """;
+    String user =
+        """
+        <?xml version="1.0"?>
+        <mapper namespace="com.foo.UserMapper">
+          <select id="findAll" resultType="User">
+            SELECT id, name, <include refid="com.foo.CommonMapper.audit"/> FROM users
+          </select>
+        </mapper>
+        """;
+    var results = service.analyzeMyBatisBundle(java.util.List.of(common, user), null);
+    assertThat(results).hasSize(2);
+
+    var userStmt = results.get(1).statements().get(0);
+    assertThat(userStmt.sql()).contains("created_at, updated_at");
+    assertThat(userStmt.sqlAnalysis()).isNotNull();
+    assertThat(userStmt.sqlAnalysis().tables()).containsExactly("users");
+  }
+
+  @Test
+  void analyzeAllPreservesInputOrderAndNamespaces() {
+    String a = "<mapper namespace=\"a.A\"><select id=\"x\">SELECT 1 FROM t1</select></mapper>";
+    String b = "<mapper namespace=\"b.B\"><select id=\"x\">SELECT 1 FROM t2</select></mapper>";
+    var results = service.analyzeMyBatisBundle(java.util.List.of(a, b), null);
+    assertThat(results)
+        .extracting(AnalysisDtos.MyBatisMapperAnalysis::namespace)
+        .containsExactly("a.A", "b.B");
+  }
+
+  @Test
+  void analyzeAllFailsFastOnInvalidMapperInBundle() {
+    String good = "<mapper namespace=\"a.A\"><select id=\"x\">SELECT 1 FROM t</select></mapper>";
+    String bad = "<not closed";
+    assertThatThrownBy(() -> service.analyzeMyBatisBundle(java.util.List.of(good, bad), null))
+        .isInstanceOf(AnalysisException.class);
+  }
+
   @Test
   void joinAcrossDynamicTagsExtractsBothTables() {
     String xml =

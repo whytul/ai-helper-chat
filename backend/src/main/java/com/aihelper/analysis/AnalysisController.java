@@ -33,6 +33,12 @@ public class AnalysisController {
     return service.analyzeMyBatisMapper(req.xmlSource(), req.javaSource());
   }
 
+  @PostMapping(value = "/mybatis-bundle", consumes = MediaType.APPLICATION_JSON_VALUE)
+  public List<AnalysisDtos.MyBatisMapperAnalysis> analyzeMyBatisBundle(
+      @RequestBody MyBatisBundleRequest req) {
+    return service.analyzeMyBatisBundle(req.xmlSources(), req.javaSource());
+  }
+
   @PostMapping(value = "/entities", consumes = MediaType.APPLICATION_JSON_VALUE)
   public List<AnalysisDtos.EntityAnalysis> analyzeEntities(@RequestBody AnalyzeRequest req) {
     return service.analyzeEntities(req.source());
@@ -41,4 +47,6 @@ public class AnalysisController {
   public record AnalyzeRequest(String source) {}
 
   public record MyBatisRequest(String xmlSource, String javaSource) {}
+
+  public record MyBatisBundleRequest(List<String> xmlSources, String javaSource) {}
 }

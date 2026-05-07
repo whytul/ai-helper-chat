@@ -18,7 +18,8 @@ import org.w3c.dom.NodeList;
  *
  * <ul>
  *   <li>OGNL test expressions are ignored — every {@code <if>} body is included (union).
- *   <li>Only {@code <sql>} fragments in the same mapper are resolved by {@code <include refid>}.
+ *   <li>{@code <include refid>} resolves same-mapper fragments by raw id; cross-mapper references
+ *       (refid in {@code namespace.id} form) are resolved against an externally supplied map.
  *   <li>{@code <foreach>} body is inlined once and the iterator placeholder is replaced with {@code
  *       ?} — actual collection size is unknown at static analysis time.
  * </ul>
@@ -26,9 +27,16 @@ import org.w3c.dom.NodeList;
 public class MyBatisDynamicSqlFlattener {
 
   private final Map<String, Element> sqlFragments;
+  private final Map<String, Element> externalFragments;
 
   public MyBatisDynamicSqlFlattener(Map<String, Element> sqlFragments) {
+    this(sqlFragments, Map.of());
+  }
+
+  public MyBatisDynamicSqlFlattener(
+      Map<String, Element> sqlFragments, Map<String, Element> externalFragments) {
     this.sqlFragments = sqlFragments == null ? Map.of() : sqlFragments;
+    this.externalFragments = externalFragments == null ? Map.of() : externalFragments;
   }
 
   public static Map<String, Element> collectSqlFragments(Element mapperRoot) {
@@ -42,6 +50,27 @@ public class MyBatisDynamicSqlFlattener {
         String id = el.getAttribute("id");
         if (id != null && !id.isBlank()) {
           out.put(id, el);
+        }
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Collects {@code <sql>} fragments keyed by {@code namespace + "." + id}, suitable for the
+   * external fragment map of another mapper's flattener.
+   */
+  public static Map<String, Element> collectFqSqlFragments(String namespace, Element mapperRoot) {
+    Map<String, Element> out = new HashMap<>();
+    NodeList children = mapperRoot.getChildNodes();
+    for (int i = 0; i < children.getLength(); i++) {
+      Node n = children.item(i);
+      if (n.getNodeType() != Node.ELEMENT_NODE) continue;
+      Element el = (Element) n;
+      if ("sql".equalsIgnoreCase(el.getTagName())) {
+        String id = el.getAttribute("id");
+        if (id != null && !id.isBlank()) {
+          out.put(namespace + "." + id, el);
         }
       }
     }
@@ -147,6 +176,9 @@ public class MyBatisDynamicSqlFlattener {
     String refid = el.getAttribute("refid");
     if (refid == null || refid.isBlank()) return;
     Element fragment = sqlFragments.get(refid);
+    if (fragment == null) {
+      fragment = externalFragments.get(refid);
+    }
     if (fragment != null) {
       flattenChildren(fragment, out);
     }
