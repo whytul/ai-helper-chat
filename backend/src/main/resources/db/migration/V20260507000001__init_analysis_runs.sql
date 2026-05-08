@@ -1,3 +1,6 @@
+-- Migration version convention: V<yyyyMMddHHmmss>__<descriptor>.sql
+-- (2026-05-09 결정 — 운영 시점 안전장치는 추후 application.yml 에서 일괄 박힘)
+--
 -- Root metadata table for every analysis invocation. All later analysis result
 -- tables (call graph, mybatis, jpa, sql) reference analysis_runs.id as parent.
 -- created_by carries the X-User-Id header (D1 mini decision, 2026-05-07):
