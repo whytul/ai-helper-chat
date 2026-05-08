@@ -21,9 +21,11 @@ public class AnalysisRunEntity {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
+  /** 분석 종류 식별자 — 현재 "call-graph". 추후 "mybatis"/"jpa-entity"/"controller" 등 추가. */
   @Column(nullable = false, length = 64)
   private String kind;
 
+  /** X-User-Id 헤더 값 (없으면 dev fallback). row scoping 용 — D1 미니 결정. */
   @Column(name = "created_by", nullable = false, length = 128)
   private String createdBy;
 

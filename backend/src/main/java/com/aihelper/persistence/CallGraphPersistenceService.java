@@ -26,6 +26,7 @@ public class CallGraphPersistenceService {
     this.edgeRepo = edgeRepo;
   }
 
+  /** 분석 run 1행 + edges N행을 한 트랜잭션으로 INSERT. 반환 값은 새 run.id. */
   @Transactional
   public Long save(String createdBy, List<CallEdge> edges) {
     AnalysisRunEntity run =
@@ -42,18 +43,21 @@ public class CallGraphPersistenceService {
     return run.getId();
   }
 
+  /** 한 분석 run 의 모든 edge. */
   public List<CallEdgeView> findByRun(Long runId) {
     return edgeRepo.findByAnalysisRunId(runId).stream()
         .map(CallGraphPersistenceService::toView)
         .toList();
   }
 
+  /** 이 callee fqId 를 호출하는 caller 들 (역방향 검색 — Phase 5 영향 분석에 핵심). */
   public List<CallEdgeView> findCallers(String calleeFqId) {
     return edgeRepo.findByCalleeFqId(calleeFqId).stream()
         .map(CallGraphPersistenceService::toView)
         .toList();
   }
 
+  /** 이 caller fqId 가 호출하는 callee 들 (정방향 검색). */
   public List<CallEdgeView> findCallees(String callerFqId) {
     return edgeRepo.findByCallerFqId(callerFqId).stream()
         .map(CallGraphPersistenceService::toView)

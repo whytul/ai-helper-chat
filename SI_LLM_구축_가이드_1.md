@@ -446,6 +446,21 @@ W5 에서 SQL 분석에 정착 (`SqlAnalysisCoordinator` + `HttpSqlInferenceFall
 
 **`SqlAnalysis.confidence` 필드 (HIGH/MEDIUM/LOW)** 가 사용자 검수 우선순위 노출의 핵심. Phase 5 CRUD 매트릭스 / Phase 6 영향 분석 등 신뢰도 메타정보가 필요한 산출물 UI 에 그대로 활용.
 
+### 3.7 영속화 / 조회 API (W4 진행 결과)
+
+분석 결과를 PostgreSQL 16 에 저장하고 fqId 기준 그래프 탐색 가능. v1/v2 가이드 원문은 스키마 윤곽만 보여주고 운영 도구를 명시 안 했음 — 실제 구현 도입:
+
+- **마이그레이션**: Flyway. 파일명 `V<yyyyMMddHHmmss>__<설명>.sql` (운영 안전장치 풀세트는 운영 진입 직전 박음).
+- **부모 메타**: `analysis_runs(id, kind, created_by, created_at)` — 모든 분석 결과의 부모. `created_by` 는 `X-User-Id` 헤더 (D1 미니 결정 — single-tenant 가정).
+- **자식 결과**: 현재 `call_edges(id, analysis_run_id FK CASCADE, caller_fq_id, callee_fq_id, kind, resolved)`. Phase 4 들어가면 `mapper_statements` / `entity_columns` / `controller_endpoints` 등 동일 패턴으로 추가.
+- **JPA**: Spring Data JPA repository (`AnalysisRunRepository`, `CallEdgeRepository`) — 메서드 이름 규칙으로 쿼리 자동 생성. `caller_fq_id` / `callee_fq_id` 인덱스가 받쳐줌.
+- **API**:
+  - `POST /api/analyze/call-graph` — 분석 + 영속화, 응답에 `runId`.
+  - `GET /api/analyze/runs/{runId}/edges` — 한 분석 결과 조회.
+  - `GET /api/analyze/callers/{calleeFqId}` — 역방향(누가 호출하나). Phase 5 영향 분석에 핵심.
+  - `GET /api/analyze/callees/{callerFqId}` — 정방향.
+- **테스트 레인**: `:test` (단위, in-memory) / `:integrationTest` (testcontainers postgres 자동 spawn) 분리. testcontainers 1.21.x BOM override (1.20.x 의 docker-java 가 Docker API 1.32 hardcode → OrbStack/최신 daemon reject).
+
 ---
 
 ## 4. 단계별 구축 로드맵 (v2 업데이트)
@@ -481,7 +496,7 @@ W5 에서 SQL 분석에 정착 (`SqlAnalysisCoordinator` + `HttpSqlInferenceFall
 **v1과 거의 동일**. JavaParser는 안정적인 영역. v2 진행 중 보강 사항: **분석 대상이 JPA 만이 아니라 MyBatis 도 포함** (사용자 결정, SI 현실 반영) — Mapper XML + Java `@Mapper` 인터페이스 매칭, namespace.id 로 statement 식별, 동적 SQL flatten 후 jsqlparser 정형 분석.
 
 - [x] Week 3: JavaParser 단일 파일 파싱 — `com.aihelper.analysis`, `POST /api/analyze/file`. 출력 `JavaSourceAnalysis(packageName, imports, types)` 트리, fqId 부여, ParseProblemException → 400.
-- 진행: Week 4 — 호출 관계 추출, PostgreSQL 저장. Postgres+JPA+Flyway 인프라 셋업 완료(`backend/src/main/resources/db/migration/V1__init_analysis_runs.sql` 부모 메타 테이블, D1 결정대로 `created_by` 단일 컬럼 row scoping). 호출 그래프 모듈(JavaParser symbol-solver) + 영속화 layer 다음.
+- [x] Week 4: 호출 관계 추출 + PostgreSQL 저장 — JavaParser symbol-solver 기반 `CallGraphExtractor` (단일 파일, 외부 unresolved graceful), 생성자 호출 포함 (W3 보류분 함께 처리). 영속화 토대(`analysis_runs` 부모 / `call_edges` FK CASCADE) + 조회 API 3개 (run/callers/callees). testcontainers 도입 + repository/e2e 통합 테스트. 다중 파일/source set 입력은 D3-c 로 Phase 4 정확도 보강 시점에 합류. 자세한 구조는 §3.7 참조.
 - [x] Week 5: JPA 엔티티 분석 (`POST /api/analyze/entities`), Controller API 추출 (`POST /api/analyze/controllers`), **MyBatis Mapper 분석** (`POST /api/analyze/mybatis`, bundle 형태 `POST /api/analyze/mybatis-bundle` 로 cross-mapper `<include refid="ns.id"/>` 인라인), **동적 SQL Flattener** (`<where>`/`<set>`/`<trim>`/`<if>`/`<choose>`/`<foreach>`/`<include>`), **SQL 본문 분석** (jsqlparser 5.0), **LLM 추론 fallback** 체인 (정형 실패 시에만 ai-service `/api/infer/sql` 호출). 자세한 패턴은 §3.6 참조.
 
 ### Phase 3: RAG 파이프라인 (2주)
