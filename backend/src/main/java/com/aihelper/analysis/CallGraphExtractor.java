@@ -75,7 +75,7 @@ public class CallGraphExtractor {
         edges.add(toExplicitConstructorEdge(callerFqId, eci));
       }
     }
-    return new CallGraphAnalysis(edges);
+    return new CallGraphAnalysis(null, edges);
   }
 
   private static CallEdge toMethodEdge(String callerFqId, MethodCallExpr mc) {

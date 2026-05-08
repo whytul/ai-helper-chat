@@ -107,7 +107,12 @@ public final class AnalysisDtos {
 
   // ── Call graph specialized view (W4) ────────────────────────────────────────
 
-  public record CallGraphAnalysis(List<CallEdge> edges) {}
+  /**
+   * Result of a call-graph extraction. {@code runId} is set after persistence (the parent {@code
+   * analysis_runs} row id) and {@code null} when the extractor ran in-memory only (e.g. direct
+   * unit-test usage).
+   */
+  public record CallGraphAnalysis(Long runId, List<CallEdge> edges) {}
 
   /**
    * Single caller→callee edge. {@code resolved} is true when the callee fqId was resolved by
@@ -116,4 +121,13 @@ public final class AnalysisDtos {
    * best-effort textual hint (e.g. {@code "?.methodName"} or unqualified name).
    */
   public record CallEdge(String callerFqId, String calleeFqId, String kind, boolean resolved) {}
+
+  /** Persisted edge view returned by query endpoints (`GET /api/analyze/...`). */
+  public record CallEdgeView(
+      Long id,
+      Long analysisRunId,
+      String callerFqId,
+      String calleeFqId,
+      String kind,
+      boolean resolved) {}
 }

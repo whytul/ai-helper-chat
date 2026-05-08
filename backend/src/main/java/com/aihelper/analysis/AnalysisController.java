@@ -1,7 +1,12 @@
 package com.aihelper.analysis;
 
+import com.aihelper.context.ApiRequestContextFilter;
+import com.aihelper.persistence.CallGraphPersistenceService;
 import java.util.List;
+import org.slf4j.MDC;
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -12,9 +17,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class AnalysisController {
 
   private final JavaParserService service;
+  private final CallGraphPersistenceService callGraphPersistence;
 
-  public AnalysisController(JavaParserService service) {
+  public AnalysisController(
+      JavaParserService service, CallGraphPersistenceService callGraphPersistence) {
     this.service = service;
+    this.callGraphPersistence = callGraphPersistence;
   }
 
   @PostMapping(value = "/file", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -46,7 +54,25 @@ public class AnalysisController {
 
   @PostMapping(value = "/call-graph", consumes = MediaType.APPLICATION_JSON_VALUE)
   public AnalysisDtos.CallGraphAnalysis analyzeCallGraph(@RequestBody AnalyzeRequest req) {
-    return service.analyzeCallGraph(req.source());
+    AnalysisDtos.CallGraphAnalysis extracted = service.analyzeCallGraph(req.source());
+    String createdBy = MDC.get(ApiRequestContextFilter.USER_ID_MDC);
+    Long runId = callGraphPersistence.save(createdBy, extracted.edges());
+    return new AnalysisDtos.CallGraphAnalysis(runId, extracted.edges());
+  }
+
+  @GetMapping(value = "/runs/{runId}/edges", produces = MediaType.APPLICATION_JSON_VALUE)
+  public List<AnalysisDtos.CallEdgeView> edgesByRun(@PathVariable Long runId) {
+    return callGraphPersistence.findByRun(runId);
+  }
+
+  @GetMapping(value = "/callers/{calleeFqId}", produces = MediaType.APPLICATION_JSON_VALUE)
+  public List<AnalysisDtos.CallEdgeView> callersOf(@PathVariable String calleeFqId) {
+    return callGraphPersistence.findCallers(calleeFqId);
+  }
+
+  @GetMapping(value = "/callees/{callerFqId}", produces = MediaType.APPLICATION_JSON_VALUE)
+  public List<AnalysisDtos.CallEdgeView> calleesOf(@PathVariable String callerFqId) {
+    return callGraphPersistence.findCallees(callerFqId);
   }
 
   public record AnalyzeRequest(String source) {}
