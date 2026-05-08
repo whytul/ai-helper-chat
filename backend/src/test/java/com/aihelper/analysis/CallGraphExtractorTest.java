@@ -147,4 +147,86 @@ class CallGraphExtractorTest {
     assertThatThrownBy(() -> extractor.extract("class { not java"))
         .isInstanceOf(ParseProblemException.class);
   }
+
+  // ── constructors (W4 #12) ──────────────────────────────────────────────────
+
+  @Test
+  void resolvesObjectCreationOnSameFileType() {
+    String src =
+        """
+        package com.foo;
+        class A {
+            B make() { return new B(); }
+        }
+        class B {}
+        """;
+    var edges = extractor.extract(src).edges();
+    assertThat(edges).hasSize(1);
+    CallEdge e = edges.get(0);
+    assertThat(e.callerFqId()).isEqualTo("com.foo.A.make");
+    assertThat(e.calleeFqId()).isEqualTo("com.foo.B.<init>");
+    assertThat(e.kind()).isEqualTo("constructor");
+    assertThat(e.resolved()).isTrue();
+  }
+
+  @Test
+  void unresolvedObjectCreationKeepsTypeNameHint() {
+    String src =
+        """
+        package com.foo;
+        import com.bar.External;
+        class A {
+            External make() { return new External(); }
+        }
+        """;
+    var edges = extractor.extract(src).edges();
+    assertThat(edges).hasSize(1);
+    CallEdge e = edges.get(0);
+    assertThat(e.calleeFqId()).isEqualTo("?.External.<init>");
+    assertThat(e.kind()).isEqualTo("constructor");
+    assertThat(e.resolved()).isFalse();
+  }
+
+  @Test
+  void constructorIsItselfACallerOfMethodsAndOtherConstructors() {
+    String src =
+        """
+        package com.foo;
+        class A {
+            A() {
+                helper();
+                new B();
+            }
+            void helper() {}
+        }
+        class B {}
+        """;
+    var edges = extractor.extract(src).edges();
+    // From A.<init>: helper() (method) + new B() (constructor)
+    assertThat(edges).hasSize(2);
+    assertThat(edges).allMatch(e -> e.callerFqId().equals("com.foo.A.<init>"));
+    assertThat(edges).extracting(CallEdge::kind).containsExactlyInAnyOrder("method", "constructor");
+    assertThat(edges)
+        .extracting(CallEdge::calleeFqId)
+        .containsExactlyInAnyOrder("com.foo.A.helper", "com.foo.B.<init>");
+  }
+
+  @Test
+  void thisAndSuperCallsRecordedAsConstructorEdges() {
+    String src =
+        """
+        package com.foo;
+        class A {
+            A() { this(0); }
+            A(int x) {}
+        }
+        """;
+    var edges = extractor.extract(src).edges();
+    // A() calls this(0) → constructor edge to A.<init>. A(int) has no calls.
+    assertThat(edges).hasSize(1);
+    CallEdge e = edges.get(0);
+    assertThat(e.kind()).isEqualTo("constructor");
+    assertThat(e.calleeFqId()).isEqualTo("com.foo.A.<init>");
+    assertThat(e.resolved()).isTrue();
+  }
 }

@@ -10,6 +10,7 @@ import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.AnnotationDeclaration;
 import com.github.javaparser.ast.body.BodyDeclaration;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
+import com.github.javaparser.ast.body.ConstructorDeclaration;
 import com.github.javaparser.ast.body.EnumDeclaration;
 import com.github.javaparser.ast.body.FieldDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
@@ -31,7 +32,9 @@ import java.util.Map;
 
 /**
  * Maps a parsed JavaParser CompilationUnit into our AnalysisDtos record tree. Constructors are
- * intentionally excluded for Phase 2 W3 (planned for W4 along with call-graph analysis).
+ * emitted as {@link AnalysisDtos.MethodAnalysis} entries with {@code name="<init>"} and {@code
+ * returnType=} the declaring type's simple name (matches JVM convention; same fqId pattern as
+ * instance methods so call-graph edges target {@code pkg.Type.<init>}).
  */
 public class JavaSourceAnalyzer {
 
@@ -72,6 +75,20 @@ public class JavaSourceAnalyzer {
               new FieldAnalysis(
                   v.getNameAsString(), v.getTypeAsString(), modifiersOf(fd), annotationsOf(fd)));
         }
+      } else if (member instanceof ConstructorDeclaration cd) {
+        methods.add(
+            new MethodAnalysis(
+                "<init>",
+                name,
+                cd.getParameters().stream()
+                    .map(
+                        p ->
+                            new ParameterAnalysis(
+                                p.getNameAsString(), p.getTypeAsString(), annotationsOf(p)))
+                    .toList(),
+                modifiersOf(cd),
+                annotationsOf(cd),
+                fqn + ".<init>"));
       } else if (member instanceof MethodDeclaration md) {
         methods.add(
             new MethodAnalysis(
@@ -89,7 +106,6 @@ public class JavaSourceAnalyzer {
       } else if (member instanceof TypeDeclaration<?> nestedTd) {
         nested.add(toTypeAnalysis(nestedTd, fqn));
       }
-      // ConstructorDeclaration intentionally skipped (W4).
     }
 
     return new TypeAnalysis(name, fqn, kind, modifiers, annotations, fields, methods, nested);

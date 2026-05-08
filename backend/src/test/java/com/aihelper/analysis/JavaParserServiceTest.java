@@ -44,9 +44,16 @@ class JavaParserServiceTest {
     assertThat(foo.fields().get(0).type()).isEqualTo("String");
     assertThat(foo.fields().get(0).modifiers()).contains("private", "final");
 
-    // constructor intentionally excluded for W3
-    assertThat(foo.methods()).hasSize(1);
-    var greet = foo.methods().get(0);
+    // W4: constructor now emitted as MethodAnalysis(name="<init>", returnType=type name)
+    assertThat(foo.methods()).hasSize(2);
+    var ctor = foo.methods().get(0);
+    assertThat(ctor.name()).isEqualTo("<init>");
+    assertThat(ctor.returnType()).isEqualTo("Foo");
+    assertThat(ctor.fqId()).isEqualTo("com.example.Foo.<init>");
+    assertThat(ctor.parameters()).hasSize(1);
+    assertThat(ctor.parameters().get(0).name()).isEqualTo("name");
+
+    var greet = foo.methods().get(1);
     assertThat(greet.name()).isEqualTo("greet");
     assertThat(greet.returnType()).isEqualTo("String");
     assertThat(greet.fqId()).isEqualTo("com.example.Foo.greet");
