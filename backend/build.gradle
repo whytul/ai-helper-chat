@@ -1,3 +1,4 @@
+// ── plugins / project meta ────────────────────────────────────────────────
 plugins {
     id 'java'
     id 'org.springframework.boot' version '3.4.5'
@@ -8,6 +9,7 @@ plugins {
 group = 'com.aihelper'
 version = '0.0.1-SNAPSHOT'
 
+// ── JDK toolchain (단일 소스: gradle/gradle-daemon-jvm.properties) ────────
 def daemonJvm = new Properties()
 file('gradle/gradle-daemon-jvm.properties').withReader { daemonJvm.load(it) }
 
@@ -17,6 +19,41 @@ java {
     }
 }
 
+// ── source sets ───────────────────────────────────────────────────────────
+// :test           = 단위 레인 (in-memory only, 외부 자원 의존 X)
+// :integrationTest = 통합 레인 (HTTP 서버 / 컨테이너 / DB 등 외부 자원 OK)
+sourceSets {
+    integrationTest {
+        java.srcDir 'src/integrationTest/java'
+        resources.srcDir 'src/integrationTest/resources'
+        compileClasspath += sourceSets.main.output + sourceSets.test.output
+        runtimeClasspath += sourceSets.main.output + sourceSets.test.output
+    }
+}
+
+configurations {
+    integrationTestImplementation.extendsFrom testImplementation
+    integrationTestRuntimeOnly.extendsFrom testRuntimeOnly
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+tasks.register('integrationTest', Test) {
+    description = '외부 자원(HTTP 서버, DB 컨테이너 등) 가 필요한 통합 테스트 실행'
+    group = 'verification'
+    testClassesDirs = sourceSets.integrationTest.output.classesDirs
+    classpath = sourceSets.integrationTest.runtimeClasspath
+    useJUnitPlatform()
+    shouldRunAfter test
+}
+
+tasks.named('check') {
+    dependsOn 'integrationTest'
+}
+
+// ── dependencies ──────────────────────────────────────────────────────────
 repositories {
     mavenCentral()
 }
@@ -39,15 +76,15 @@ dependencies {
     implementation 'com.github.javaparser:javaparser-symbol-solver-core:3.26.4'
     implementation 'com.github.jsqlparser:jsqlparser:5.0'
 
+    // 단위(:test) — 가벼움. AssertJ/Mockito/JUnit 만.
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // 통합(:integrationTest) 전용 — 외부 자원 띄우는 도구.
+    integrationTestImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
 }
 
-tasks.named('test') {
-    useJUnitPlatform()
-}
-
+// ── code style ────────────────────────────────────────────────────────────
 spotless {
     java {
         target 'src/**/*.java'

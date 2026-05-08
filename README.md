@@ -50,13 +50,28 @@ cd backend && ./gradlew bootRun       # Spring 부팅 시 Flyway 가 V1+ 자동 
 make check
 
 # 부분만
-make check-backend       # Java: ./gradlew check (test + spotless)
+make check-backend       # Java: ./gradlew check (test + integrationTest + spotless)
 make check-ai-service    # Python: ruff lint + format + pytest
 make check-secrets       # gitleaks
 
 # 자동 포맷 정리
 make fmt
 ```
+
+### 테스트 레인 (backend)
+
+backend 는 두 레인으로 분리. 분류 기준은 **외부 자원이 필요한가** 하나:
+
+| 레인 | 위치 | 도구 | 무엇을 검증 |
+|---|---|---|---|
+| **단위** (`./gradlew :test`) | `backend/src/test/java/...` | JUnit + AssertJ + Mockito (`spring-boot-starter-test` 번들) | in-memory only — 분석 모듈(JavaSourceAnalyzer / CallGraphExtractor / MyBatisDynamicSqlFlattener / SqlAnalyzer 등). Spring 컨텍스트 / DB / HTTP 의존 0. |
+| **통합** (`./gradlew :integrationTest`) | `backend/src/integrationTest/java/...` | + **MockWebServer** (HTTP 계약), + **Testcontainers** (#11 도입 시 — JPA repository / Flyway) | 외부 자원 띄움 — 현재: HTTP wiring(`HttpSqlInferenceFallbackTest`). 다음: JPA repository / Flyway 마이그레이션 정합성. |
+
+**강제력**: `mockwebserver` / `testcontainers` 의존성은 `integrationTestImplementation`에만 들어감 → 단위 레인에서 import 시도하면 컴파일 에러. 정책이 디렉토리 구조로 박혀있어서 next time 무의식적 산발 차단.
+
+`./gradlew check` 는 두 레인 + spotless 모두 호출. 빠른 피드백을 원하면 `./gradlew :test` (단위만, 외부 자원 0) 단독 실행.
+
+**LLM 품질 검증은 별도 영역** — Phase 8 (DeepEval/RAGAS) 에서 다룸. 현재 두 레인에서 다루는 건 코드 정확성과 wiring 정합성까지.
 
 **필요한 도구**
 - Java 21, Gradle wrapper (`./gradlew`로 자동)
