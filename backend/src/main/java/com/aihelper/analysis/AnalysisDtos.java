@@ -104,4 +104,16 @@ public final class AnalysisDtos {
 
   public record EntityRelation(
       String fieldName, String kind, String targetType, String mappedBy, String joinColumn) {}
+
+  // ── Call graph specialized view (W4) ────────────────────────────────────────
+
+  public record CallGraphAnalysis(List<CallEdge> edges) {}
+
+  /**
+   * Single caller→callee edge. {@code resolved} is true when the callee fqId was resolved by
+   * symbol-solver (callee is in this source unit or on the classpath); false when the symbol was
+   * unresolvable (external dependency, missing source) — in that case {@code calleeFqId} carries a
+   * best-effort textual hint (e.g. {@code "?.methodName"} or unqualified name).
+   */
+  public record CallEdge(String callerFqId, String calleeFqId, String kind, boolean resolved) {}
 }

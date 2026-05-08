@@ -1,0 +1,150 @@
+package com.aihelper.analysis;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.aihelper.analysis.AnalysisDtos.CallEdge;
+import com.github.javaparser.ParseProblemException;
+import org.junit.jupiter.api.Test;
+
+class CallGraphExtractorTest {
+
+  private final CallGraphExtractor extractor = new CallGraphExtractor();
+
+  @Test
+  void resolvesSameFileMethodCalls() {
+    String src =
+        """
+        package com.foo;
+        class A {
+            void caller() { callee(); }
+            void callee() {}
+        }
+        """;
+    var edges = extractor.extract(src).edges();
+    assertThat(edges).hasSize(1);
+    CallEdge e = edges.get(0);
+    assertThat(e.callerFqId()).isEqualTo("com.foo.A.caller");
+    assertThat(e.calleeFqId()).isEqualTo("com.foo.A.callee");
+    assertThat(e.resolved()).isTrue();
+    assertThat(e.kind()).isEqualTo("method");
+  }
+
+  @Test
+  void resolvesJdkMethodCallsAgainstReflectionTypeSolver() {
+    String src =
+        """
+        package com.foo;
+        class A {
+            int len(String s) { return s.length(); }
+        }
+        """;
+    var edges = extractor.extract(src).edges();
+    assertThat(edges).hasSize(1);
+    CallEdge e = edges.get(0);
+    assertThat(e.callerFqId()).isEqualTo("com.foo.A.len");
+    assertThat(e.calleeFqId()).isEqualTo("java.lang.String.length");
+    assertThat(e.resolved()).isTrue();
+  }
+
+  @Test
+  void unresolvedExternalSymbolsFallBackToTextualHint() {
+    // ExternalDep is unknown — no classpath provided in single-file mode.
+    String src =
+        """
+        package com.foo;
+        import com.bar.ExternalDep;
+        class A {
+            void caller(ExternalDep dep) { dep.someMethod(); }
+        }
+        """;
+    var edges = extractor.extract(src).edges();
+    assertThat(edges).hasSize(1);
+    CallEdge e = edges.get(0);
+    assertThat(e.callerFqId()).isEqualTo("com.foo.A.caller");
+    assertThat(e.calleeFqId()).isEqualTo("?.someMethod");
+    assertThat(e.resolved()).isFalse();
+  }
+
+  @Test
+  void staticCallsResolveAgainstJdk() {
+    String src =
+        """
+        package com.foo;
+        class A {
+            int max(int x, int y) { return Math.max(x, y); }
+        }
+        """;
+    var edges = extractor.extract(src).edges();
+    assertThat(edges).hasSize(1);
+    assertThat(edges.get(0).calleeFqId()).isEqualTo("java.lang.Math.max");
+    assertThat(edges.get(0).resolved()).isTrue();
+  }
+
+  @Test
+  void recursionRecordsSelfEdge() {
+    String src =
+        """
+        package com.foo;
+        class A {
+            int fact(int n) { return n <= 1 ? 1 : n * fact(n - 1); }
+        }
+        """;
+    var edges = extractor.extract(src).edges();
+    assertThat(edges).hasSize(1);
+    assertThat(edges.get(0).callerFqId()).isEqualTo("com.foo.A.fact");
+    assertThat(edges.get(0).calleeFqId()).isEqualTo("com.foo.A.fact");
+  }
+
+  @Test
+  void emptyMethodProducesNoEdges() {
+    String src =
+        """
+        package com.foo;
+        class A { void noop() {} }
+        """;
+    assertThat(extractor.extract(src).edges()).isEmpty();
+  }
+
+  @Test
+  void nestedTypesProduceQualifiedCallerFqId() {
+    String src =
+        """
+        package com.foo;
+        class Outer {
+            class Inner {
+                void m() { other(); }
+                void other() {}
+            }
+        }
+        """;
+    var edges = extractor.extract(src).edges();
+    assertThat(edges).hasSize(1);
+    assertThat(edges.get(0).callerFqId()).isEqualTo("com.foo.Outer.Inner.m");
+    assertThat(edges.get(0).calleeFqId()).isEqualTo("com.foo.Outer.Inner.other");
+  }
+
+  @Test
+  void methodChainEmitsOneEdgePerCall() {
+    // .trim() and .length() on String — both resolvable via ReflectionTypeSolver.
+    String src =
+        """
+        package com.foo;
+        class A {
+            int chain(String s) { return s.trim().length(); }
+        }
+        """;
+    var edges = extractor.extract(src).edges();
+    assertThat(edges).hasSize(2);
+    assertThat(edges)
+        .extracting(CallEdge::calleeFqId)
+        .containsExactlyInAnyOrder("java.lang.String.trim", "java.lang.String.length");
+    assertThat(edges).allMatch(CallEdge::resolved);
+  }
+
+  @Test
+  void parseFailureThrowsParseProblemException() {
+    assertThatThrownBy(() -> extractor.extract("class { not java"))
+        .isInstanceOf(ParseProblemException.class);
+  }
+}

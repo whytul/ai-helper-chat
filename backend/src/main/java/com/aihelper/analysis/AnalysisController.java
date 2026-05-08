@@ -44,6 +44,11 @@ public class AnalysisController {
     return service.analyzeEntities(req.source());
   }
 
+  @PostMapping(value = "/call-graph", consumes = MediaType.APPLICATION_JSON_VALUE)
+  public AnalysisDtos.CallGraphAnalysis analyzeCallGraph(@RequestBody AnalyzeRequest req) {
+    return service.analyzeCallGraph(req.source());
+  }
+
   public record AnalyzeRequest(String source) {}
 
   public record MyBatisRequest(String xmlSource, String javaSource) {}

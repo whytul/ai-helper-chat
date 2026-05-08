@@ -1,5 +1,6 @@
 package com.aihelper.analysis;
 
+import com.aihelper.analysis.AnalysisDtos.CallGraphAnalysis;
 import com.aihelper.analysis.AnalysisDtos.ControllerApiAnalysis;
 import com.aihelper.analysis.AnalysisDtos.EntityAnalysis;
 import com.aihelper.analysis.AnalysisDtos.JavaSourceAnalysis;
@@ -24,6 +25,7 @@ public class JavaParserService {
   private final ControllerApiAnalyzer controllerAnalyzer = new ControllerApiAnalyzer();
   private final MyBatisMapperAnalyzer mybatisAnalyzer;
   private final JpaEntityAnalyzer entityAnalyzer = new JpaEntityAnalyzer();
+  private final CallGraphExtractor callGraphExtractor = new CallGraphExtractor();
 
   /** Convenience constructor for tests — wires a coordinator with no LLM fallback (static-only). */
   public JavaParserService() {
@@ -58,6 +60,10 @@ public class JavaParserService {
     JavaSourceAnalysis java =
         (javaSource == null || javaSource.isBlank()) ? null : analyze(javaSource);
     return mybatisAnalyzer.analyzeAll(xmlSources, java);
+  }
+
+  public CallGraphAnalysis analyzeCallGraph(String source) {
+    return callGraphExtractor.extract(source);
   }
 
   public List<EntityAnalysis> analyzeEntities(String source) {
