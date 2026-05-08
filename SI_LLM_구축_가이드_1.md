@@ -209,6 +209,18 @@ Gemma 4의 **256K 컨텍스트**와 **네이티브 멀티모달** 덕에 가능�
 
 이 부분은 LLM 발전과 무관하게 안정적입니다.
 
+#### 분석 대상 확장 (v2 진행 중)
+
+원 가이드는 JPA 중심을 가정했지만 한국 SI 현장은 **MyBatis 비중이 여전히 큼**. 따라서 백엔드는 다음을 모두 분석:
+
+- **Java source** (JavaParser): 클래스/메서드/어노테이션 트리 + fqId. (Phase 2 W3)
+- **JPA Entity** (`@Entity`, `@Table`, 관계 어노테이션 → `EntityAnalysis`). (Phase 2 W5)
+- **MyBatis Mapper XML** + Java `@Mapper` 인터페이스 매칭 (namespace + id ↔ Java 메서드 fqId). (Phase 2 W5)
+  - 동적 SQL 태그(`<where>`/`<set>`/`<trim>`/`<if>`/`<choose>`/`<foreach>`/`<include>`)는 정형 평면화 → 단일 SQL 문자열.
+  - cross-mapper `<include refid="ns.id"/>` 도 bundle 분석 시 인라인 (`POST /api/analyze/mybatis-bundle`).
+- **SQL 본문** (jsqlparser): MyBatis 토큰(`#{...}`/`${...}`) → `?` 치환 후 파싱. SELECT/INSERT/UPDATE/DELETE/MERGE 정규화. (Phase 2 W5)
+- **Controller API** (`@RestController` + `@RequestMapping`/verb 어노테이션 → endpoint + path variable/request param/body 분류). (Phase 2 W5)
+
 ### 3.2 RAG 인덱싱 파이프라인 (v2 강화)
 
 #### 청킹 전략의 변화
@@ -407,6 +419,33 @@ public class ArtifactGenerationService {
 
 **Spring AI 1.0이 정식 출시**되면서 Java에서 LLM 호출이 훨씬 깔끔해졌어요.
 
+> **v2 진행 중 변경 (2026-05)**: 본 프로젝트는 **Spring AI 를 backend 에서 제거**하고 Java→Python(ai-service) 호출 → Python→LLM 호출 구조로 분리. 이유: backend 가 직접 LLM 을 부르면 Python 측의 LangGraph/Agent/RAG 자산을 활용 못함. backend 는 비즈니스/분석/메타데이터에 집중, ai-service 가 LLM 게이트웨이 단일 책임. RAG/Agent 들어올 때 Spring AI 재도입 여부 재검토(D7).
+
+### 3.6 정형 우선 + LLM fallback 패턴 (v2 진행 중)
+
+분석/추론 모듈이 LLM 을 쓰는 표준 골격. **결정성·감사가능성을 우선**하고 LLM 은 정형 경로가 실패할 때만 호출:
+
+```
+┌─ 정형 파서 (jsqlparser / JavaParser / regex) ─┐
+│  성공 → confidence=HIGH, 결과 그대로 반환     │
+│  실패 → fallback 호출                         │
+└──────────────────────────────────────────────┘
+         │ 실패 시
+         ▼
+┌─ LLM fallback (ai-service /api/infer/*) ─────┐
+│  ① JSON 스키마 강제 (provider 측)             │
+│  ② Pydantic 재검증 (코드)                     │
+│  ③ 재시도 (피드백 포함)                        │
+│  ④ 캐시 (입력 해시)                           │
+│  ⑤ 그라운딩 (knownTables/knownTypes 등)       │
+│  ⑥ confidence 강등 (그라운딩 미스 시 → LOW)   │
+└──────────────────────────────────────────────┘
+```
+
+W5 에서 SQL 분석에 정착 (`SqlAnalysisCoordinator` + `HttpSqlInferenceFallback`). Phase 4 산출물 생성기들(ERD/CRUD/시퀀스/컴포넌트 설계서) 도 이 패턴을 답습 — 정형 골격을 먼저 짜고, LLM 은 빈칸 메우기 + 자연어 요약에 한정.
+
+**`SqlAnalysis.confidence` 필드 (HIGH/MEDIUM/LOW)** 가 사용자 검수 우선순위 노출의 핵심. Phase 5 CRUD 매트릭스 / Phase 6 영향 분석 등 신뢰도 메타정보가 필요한 산출물 UI 에 그대로 활용.
+
 ---
 
 ## 4. 단계별 구축 로드맵 (v2 업데이트)
@@ -439,11 +478,11 @@ public class ArtifactGenerationService {
 
 ### Phase 2: 코드 분석 엔진 (3주)
 
-**v1과 거의 동일**. JavaParser는 안정적인 영역.
+**v1과 거의 동일**. JavaParser는 안정적인 영역. v2 진행 중 보강 사항: **분석 대상이 JPA 만이 아니라 MyBatis 도 포함** (사용자 결정, SI 현실 반영) — Mapper XML + Java `@Mapper` 인터페이스 매칭, namespace.id 로 statement 식별, 동적 SQL flatten 후 jsqlparser 정형 분석.
 
-- Week 3: JavaParser 단일 파일 파싱
-- Week 4: 호출 관계 추출, PostgreSQL 저장
-- Week 5: JPA 엔티티 분석, Controller API 추출
+- [x] Week 3: JavaParser 단일 파일 파싱 — `com.aihelper.analysis`, `POST /api/analyze/file`. 출력 `JavaSourceAnalysis(packageName, imports, types)` 트리, fqId 부여, ParseProblemException → 400.
+- 진행: Week 4 — 호출 관계 추출, PostgreSQL 저장. Postgres+JPA+Flyway 인프라 셋업 완료(`backend/src/main/resources/db/migration/V1__init_analysis_runs.sql` 부모 메타 테이블, D1 결정대로 `created_by` 단일 컬럼 row scoping). 호출 그래프 모듈(JavaParser symbol-solver) + 영속화 layer 다음.
+- [x] Week 5: JPA 엔티티 분석 (`POST /api/analyze/entities`), Controller API 추출 (`POST /api/analyze/controllers`), **MyBatis Mapper 분석** (`POST /api/analyze/mybatis`, bundle 형태 `POST /api/analyze/mybatis-bundle` 로 cross-mapper `<include refid="ns.id"/>` 인라인), **동적 SQL Flattener** (`<where>`/`<set>`/`<trim>`/`<if>`/`<choose>`/`<foreach>`/`<include>`), **SQL 본문 분석** (jsqlparser 5.0), **LLM 추론 fallback** 체인 (정형 실패 시에만 ai-service `/api/infer/sql` 호출). 자세한 패턴은 §3.6 참조.
 
 ### Phase 3: RAG 파이프라인 (2주)
 
