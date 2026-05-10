@@ -509,10 +509,17 @@ W5 에서 SQL 분석에 정착 (`SqlAnalysisCoordinator` + `HttpSqlInferenceFall
 
 ### Phase 3: RAG 파이프라인 (2주)
 
-#### Week 6 - 기본 RAG
-- [ ] **bge-m3 임베딩** (또는 Qwen3-Embedding-8B 검토)
-- [ ] Qdrant 인덱싱 (계층적 컨텍스트 포함)
-- [ ] 하이브리드 검색 (벡터 + 키워드 BM25)
+#### Week 6 - 기본 RAG (결정 2026-05-11: **bge-m3 + bge-reranker-v2-m3 + Qdrant**, 단계 분리)
+
+**W6-1 retrieval-only baseline**
+- [ ] **bge-m3 임베딩** — sparse + dense + multivec 3-mode 풀활용. Qwen3-Embedding-8B 비교는 운영 GPU 결정 후로 보류.
+- [ ] **Qdrant 1.12+** 인덱싱 (계층적 컨텍스트 포함). 운영=single-binary tar.gz + systemd, dev/CI=docker. pgvector 는 fallback 옵션으로 보류(전환 시 재인덱싱 1회).
+- [ ] 하이브리드 검색 — Qdrant native dense+sparse fusion + (선택) PG tsvector BM25.
+- [ ] baseline 측정 (Recall@10 / nDCG@10) — **Phase 8 평가 인프라 미니 셋업 동반** (W6 부터 측정 인프라가 자라야 W6-2 A/B 가 가능).
+
+**W6-2 reranker 추가**
+- [ ] **bge-reranker-v2-m3** cross-encoder 재정렬 (top-K → top-N). 같은 BGE 시리즈, 다국어, ~568M params.
+- [ ] W6-1 baseline 대비 A/B 측정 → 도입 효과 데이터로 가시화. 운영 비용/효과 trade-off 검토 후 채택/보류.
 
 #### Week 7 - **Agentic RAG (NEW)**
 - [ ] LangGraph 기반 Agent 워크플로우
