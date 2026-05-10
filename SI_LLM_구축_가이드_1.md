@@ -258,6 +258,14 @@ Gemma 4의 **256K 컨텍스트**와 **네이티브 멀티모달** 덕에 가능�
 
 **256K 컨텍스트의 의미**: 이전엔 메서드 1개만 LLM에 보냈지만, 이제는 **메서드 + 호출하는 메서드들 + 사용하는 엔티티 전체**를 한 번에 보낼 수 있어요.
 
+> **운영 제약: 망분리 + Docker 미가용 가정 (2026-05 추가)** — 이하 §3.2/§3.3 인프라 결정에 공통 적용
+>
+> 운영 환경에 **Docker 데몬 자체가 없을 확률이 큼** (망분리 SI 사이트). 따라서:
+> - 벡터 DB / 임베딩 서빙 / Agent 런타임 모두 **bare-metal binary 또는 jlink·PyInstaller 패키징 가능** 이 컷 조건. Docker-only 솔루션은 운영 부적격.
+> - Qdrant 는 single-binary tar.gz 공식 지원 → OK. pgvector(이미 PG 운영 중)도 인프라 단순성 가치로 비교 검토 대상.
+> - dev/CI 머신은 Docker 가용 (testcontainers 등). 운영 산출물에 Docker 의존 침투 X.
+> - 코드/설정은 env-var 추상화로 통일 → Docker↔Native 전환 시 *애플리케이션 변경 거의 0*. 차이는 W17 패키징(systemd/TLS 트러스트스토어/디렉토리·계정 권한) 영역.
+
 ### 3.3 Agentic RAG 도입 (v2 신규)
 
 **v1**: 단순 RAG (검색 → 생성)
@@ -539,8 +547,8 @@ W5 에서 SQL 분석에 정착 (`SqlAnalysisCoordinator` + `HttpSqlInferenceFall
 
 ### Phase 7: 운영화 (2주)
 
-- Week 16: UI, 권한, 산출물 버전 관리
-- Week 17: 성능 최적화, 모니터링, 사용자 피드백
+- Week 16: UI, 권한 (Spring Security 풀세트 — `SECURITY_TODO.md` 처리), 산출물 버전 관리
+- Week 17: 성능 최적화, 모니터링, 사용자 피드백 + **Native 배포 패키징** (jlink 커스텀 런타임 또는 Temurin tarball 동봉 / systemd unit / TLS·사내 CA 트러스트스토어 / 데이터·로그 디렉토리 표준 / 서비스 계정 권한 / 사내 PG·Qdrant 헬스체크 룰 / Flyway 운영 안전장치 풀세트 — `clean-disabled` / `validate-on-migrate` / `out-of-order=false` / `baseline-on-migrate=false` / `placeholder-replacement=false` / `mixed=false`)
 
 **총 17주 (약 4개월)** — v1과 동일
 
@@ -603,6 +611,19 @@ si-llm-platform/
 ```
 
 ### Docker Compose 업데이트
+
+> **Native 병행 (2026-05 추가)** — 운영 환경 Docker 미가용 가능성 높음. 아래 compose 는 **dev/CI 전용** 으로 간주. 운영 산출물은 같은 컴포넌트의 native 변형이 항상 함께 존재해야 하며, 컷 조건 = "native 배포 가능".
+>
+> | 컴포넌트 | Docker (dev/CI) | Native (운영) |
+> |---|---|---|
+> | postgres | `postgres:16-alpine` | 사내 PG 인스턴스 (env `SPRING_DATASOURCE_*` + TLS 트러스트스토어) |
+> | qdrant | `qdrant/qdrant` | `qdrant` 단일 바이너리 tar.gz + systemd |
+> | redis | `redis:7-alpine` | 사내 Redis 또는 캐싱 미사용(검토) |
+> | ai-service | Dockerfile | uv venv + systemd, 또는 PyInstaller onefile |
+> | vllm/ollama | 공식 이미지 | bare-metal binary, GPU 드라이버는 사내 표준 |
+> | backend | Dockerfile | jlink 커스텀 런타임 또는 Temurin tarball 동봉 + systemd |
+>
+> 자세한 패키징 작업은 **Phase 7 W17**. 애플리케이션 코드/설정은 env-var 추상화로 두 옵션 무차별.
 
 ```yaml
 version: '3.8'
