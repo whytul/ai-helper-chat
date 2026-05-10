@@ -1,18 +1,13 @@
 // ── plugins / project meta ────────────────────────────────────────────────
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '3.4.5'
+    id 'org.springframework.boot' version '3.5.14'
     id 'io.spring.dependency-management' version '1.1.7'
-    id 'com.diffplug.spotless' version '7.0.2'
+    id 'com.diffplug.spotless' version '8.4.0'
 }
 
 group = 'com.aihelper'
 version = '0.0.1-SNAPSHOT'
-
-// Spring Boot 3.4.5 BOM 의 testcontainers 1.20.6 은 docker-java 가 default API
-// version 1.32 hardcode → OrbStack(≥1.40 만 수용)에서 reject. 1.21.x 부터 자동
-// negotiation 활성화 → override.
-ext['testcontainers.version'] = '1.21.4'
 
 // ── JDK toolchain (단일 소스: gradle/gradle-daemon-jvm.properties) ────────
 def daemonJvm = new Properties()
