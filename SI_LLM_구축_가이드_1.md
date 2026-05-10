@@ -512,7 +512,7 @@ W5 에서 SQL 분석에 정착 (`SqlAnalysisCoordinator` + `HttpSqlInferenceFall
 #### Week 6 - 기본 RAG (결정 2026-05-11: **bge-m3 + bge-reranker-v2-m3 + Qdrant**, 단계 분리)
 
 **W6-1 retrieval-only baseline**
-- [ ] **bge-m3 임베딩** — sparse + dense + multivec 3-mode 풀활용. Qwen3-Embedding-8B 비교는 운영 GPU 결정 후로 보류.
+- [ ] **bge-m3 임베딩** — **dense + sparse 2 mode 채택** (Multi-Functionality 중). multi-vec(ColBERT)는 영구 미채택 — 저장 비용 32x↑ + reranker(W6-2)가 동일 역할 중복. Qwen3-Embedding-8B 비교는 운영 GPU 결정 후 보류.
 - [ ] **Qdrant 1.12+** 인덱싱 (계층적 컨텍스트 포함). 운영=single-binary tar.gz + systemd, dev/CI=docker. pgvector 는 fallback 옵션으로 보류(전환 시 재인덱싱 1회).
 - [ ] 하이브리드 검색 — Qdrant native dense+sparse fusion + (선택) PG tsvector BM25.
 - [ ] baseline 측정 (Recall@10 / nDCG@10) — **Phase 8 평가 인프라 미니 셋업 동반** (W6 부터 측정 인프라가 자라야 W6-2 A/B 가 가능).
