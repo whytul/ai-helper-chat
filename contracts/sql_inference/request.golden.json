@@ -1,0 +1,8 @@
+{
+  "sql": "SELECT * FROM users WHERE id = #{id}",
+  "statement_type_hint": "SELECT",
+  "parameter_type": "long",
+  "result_type": "com.foo.User",
+  "java_method_signature": "User findById(Long id)",
+  "known_tables": ["orders", "users"]
+}

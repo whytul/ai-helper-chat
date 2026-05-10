@@ -1,0 +1,6 @@
+{
+  "tables": ["users"],
+  "statement_type": "SELECT",
+  "confidence": "HIGH",
+  "reasoning": "matched users"
+}
