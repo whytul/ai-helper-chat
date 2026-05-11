@@ -46,6 +46,9 @@ markers = [
     # Qdrant 가 떠 있어야 굴러가는 e2e. docker-compose up qdrant 필요.
     # 기본 스킵하려면 ``-m 'not qdrant'``.
     "qdrant: tests requiring a running Qdrant instance (compose: docker compose up qdrant)",
+    # W6-1D baseline 평가 — bge-m3 + Qdrant 둘 다 필요. 평가 점수 출력만(임계값 assertion 없음).
+    # 실행: ``pytest -m eval -v -s`` (-s 로 print 출력 보임).
+    "eval: RAG baseline 평가 (Recall@10/nDCG@10/MRR). embedding + qdrant 마커 동반",
 ]
 
 [tool.ruff]

@@ -1,0 +1,206 @@
+{
+  "_meta": {
+    "domain": "가상 SI — 주문/사용자/상품 시스템",
+    "purpose": "W6-1D baseline (bge-m3 dense+sparse RRF, no reranker)",
+    "chunk_types": ["java_class", "java_method", "controller_mapping", "mybatis_stmt", "jpa_entity"]
+  },
+  "corpus": [
+    {
+      "id": "java_class:com.example.OrderService",
+      "text": "public class OrderService {\n    private final OrderRepository orderRepository;\n    public Order createOrder(OrderDto dto) { return orderRepository.save(new Order(dto)); }\n    public Order findById(Long id) { return orderRepository.findById(id).orElseThrow(); }\n    public void cancelOrder(Long id) { orderRepository.deleteById(id); }\n}",
+      "payload": {"type": "java_class", "class_fq": "com.example.OrderService", "file_path": "src/main/java/com/example/OrderService.java"}
+    },
+    {
+      "id": "java_method:com.example.OrderService.createOrder(OrderDto)",
+      "text": "public Order createOrder(OrderDto dto) {\n    Order order = new Order(dto.getUserId(), dto.getAmount());\n    return orderRepository.save(order);\n}",
+      "payload": {"type": "java_method", "class_fq": "com.example.OrderService", "method": "createOrder"}
+    },
+    {
+      "id": "java_method:com.example.OrderService.cancelOrder(Long)",
+      "text": "public void cancelOrder(Long id) {\n    Order order = orderRepository.findById(id).orElseThrow();\n    order.setStatus(OrderStatus.CANCELED);\n    orderRepository.save(order);\n}",
+      "payload": {"type": "java_method", "class_fq": "com.example.OrderService", "method": "cancelOrder"}
+    },
+    {
+      "id": "java_method:com.example.OrderService.findById(Long)",
+      "text": "public Order findById(Long id) {\n    return orderRepository.findById(id).orElseThrow();\n}",
+      "payload": {"type": "java_method", "class_fq": "com.example.OrderService", "method": "findById"}
+    },
+    {
+      "id": "java_class:com.example.UserService",
+      "text": "public class UserService {\n    public User createUser(UserDto dto) { ... }\n    public User findById(Long id) { ... }\n    public void deactivate(Long id) { ... }\n}",
+      "payload": {"type": "java_class", "class_fq": "com.example.UserService", "file_path": "src/main/java/com/example/UserService.java"}
+    },
+    {
+      "id": "java_method:com.example.UserService.createUser(UserDto)",
+      "text": "public User createUser(UserDto dto) {\n    User user = new User(dto.getEmail(), dto.getName());\n    return userRepository.save(user);\n}",
+      "payload": {"type": "java_method", "class_fq": "com.example.UserService", "method": "createUser"}
+    },
+    {
+      "id": "java_method:com.example.ProductService.searchByName(String)",
+      "text": "public List<Product> searchByName(String keyword) {\n    return productRepository.findByNameContaining(keyword);\n}",
+      "payload": {"type": "java_method", "class_fq": "com.example.ProductService", "method": "searchByName"}
+    },
+    {
+      "id": "java_method:com.example.ProductService.updatePrice(Long,BigDecimal)",
+      "text": "public Product updatePrice(Long id, BigDecimal newPrice) {\n    Product p = productRepository.findById(id).orElseThrow();\n    p.setPrice(newPrice);\n    return productRepository.save(p);\n}",
+      "payload": {"type": "java_method", "class_fq": "com.example.ProductService", "method": "updatePrice"}
+    },
+    {
+      "id": "controller_mapping:com.example.OrderController:POST#/api/orders",
+      "text": "@PostMapping(\"/api/orders\")\npublic Order createOrder(@RequestBody OrderDto dto) {\n    return orderService.createOrder(dto);\n}",
+      "payload": {"type": "controller_mapping", "class_fq": "com.example.OrderController", "method": "createOrder", "http_method": "POST", "path": "/api/orders"}
+    },
+    {
+      "id": "controller_mapping:com.example.OrderController:GET#/api/orders/{id}",
+      "text": "@GetMapping(\"/api/orders/{id}\")\npublic Order findOrder(@PathVariable Long id) {\n    return orderService.findById(id);\n}",
+      "payload": {"type": "controller_mapping", "class_fq": "com.example.OrderController", "method": "findOrder", "http_method": "GET", "path": "/api/orders/{id}"}
+    },
+    {
+      "id": "controller_mapping:com.example.UserController:POST#/api/users",
+      "text": "@PostMapping(\"/api/users\")\npublic User createUser(@RequestBody UserDto dto) {\n    return userService.createUser(dto);\n}",
+      "payload": {"type": "controller_mapping", "class_fq": "com.example.UserController", "method": "createUser", "http_method": "POST", "path": "/api/users"}
+    },
+    {
+      "id": "controller_mapping:com.example.ProductController:GET#/api/products/search",
+      "text": "@GetMapping(\"/api/products/search\")\npublic List<Product> search(@RequestParam String keyword) {\n    return productService.searchByName(keyword);\n}",
+      "payload": {"type": "controller_mapping", "class_fq": "com.example.ProductController", "method": "search", "http_method": "GET", "path": "/api/products/search"}
+    },
+    {
+      "id": "mybatis_stmt:com.example.OrderMapper.insertOrder",
+      "text": "INSERT INTO orders (user_id, amount, status, created_at) VALUES (#{userId}, #{amount}, 'PENDING', NOW())",
+      "payload": {"type": "mybatis_stmt", "namespace": "com.example.OrderMapper", "stmt_id": "insertOrder", "stmt_type": "INSERT", "tables": ["orders"]}
+    },
+    {
+      "id": "mybatis_stmt:com.example.OrderMapper.findOrderById",
+      "text": "SELECT o.id, o.user_id, o.amount, o.status FROM orders o WHERE o.id = #{id}",
+      "payload": {"type": "mybatis_stmt", "namespace": "com.example.OrderMapper", "stmt_id": "findOrderById", "stmt_type": "SELECT", "tables": ["orders"]}
+    },
+    {
+      "id": "mybatis_stmt:com.example.UserMapper.findByEmail",
+      "text": "SELECT u.id, u.email, u.name, u.active FROM users u WHERE u.email = #{email}",
+      "payload": {"type": "mybatis_stmt", "namespace": "com.example.UserMapper", "stmt_id": "findByEmail", "stmt_type": "SELECT", "tables": ["users"]}
+    },
+    {
+      "id": "mybatis_stmt:com.example.ProductMapper.searchByKeyword",
+      "text": "SELECT p.id, p.name, p.price FROM products p WHERE p.name LIKE CONCAT('%', #{keyword}, '%')",
+      "payload": {"type": "mybatis_stmt", "namespace": "com.example.ProductMapper", "stmt_id": "searchByKeyword", "stmt_type": "SELECT", "tables": ["products"]}
+    },
+    {
+      "id": "jpa_entity:com.example.Order",
+      "text": "@Entity\n@Table(name = \"orders\")\npublic class Order {\n    @Id @GeneratedValue private Long id;\n    @Column(name = \"user_id\") private Long userId;\n    private BigDecimal amount;\n    @Enumerated(EnumType.STRING) private OrderStatus status;\n    @ManyToOne private User user;\n}",
+      "payload": {"type": "jpa_entity", "class_fq": "com.example.Order", "table_name": "orders"}
+    },
+    {
+      "id": "jpa_entity:com.example.User",
+      "text": "@Entity\n@Table(name = \"users\")\npublic class User {\n    @Id @GeneratedValue private Long id;\n    @Column(unique = true) private String email;\n    private String name;\n    private boolean active;\n    @OneToMany(mappedBy = \"user\") private List<Order> orders;\n}",
+      "payload": {"type": "jpa_entity", "class_fq": "com.example.User", "table_name": "users"}
+    },
+    {
+      "id": "jpa_entity:com.example.Product",
+      "text": "@Entity\n@Table(name = \"products\")\npublic class Product {\n    @Id @GeneratedValue private Long id;\n    private String name;\n    private BigDecimal price;\n    private Integer stock;\n}",
+      "payload": {"type": "jpa_entity", "class_fq": "com.example.Product", "table_name": "products"}
+    },
+    {
+      "id": "java_method:com.example.OrderService.applyDiscount(Long,BigDecimal)",
+      "text": "public Order applyDiscount(Long orderId, BigDecimal discountRate) {\n    Order order = orderRepository.findById(orderId).orElseThrow();\n    BigDecimal discounted = order.getAmount().multiply(BigDecimal.ONE.subtract(discountRate));\n    order.setAmount(discounted);\n    return orderRepository.save(order);\n}",
+      "payload": {"type": "java_method", "class_fq": "com.example.OrderService", "method": "applyDiscount"}
+    }
+  ],
+  "queries": [
+    {
+      "query": "주문을 생성하는 메서드",
+      "relevant_ids": [
+        "java_method:com.example.OrderService.createOrder(OrderDto)",
+        "controller_mapping:com.example.OrderController:POST#/api/orders"
+      ]
+    },
+    {
+      "query": "주문 취소 처리",
+      "relevant_ids": [
+        "java_method:com.example.OrderService.cancelOrder(Long)"
+      ]
+    },
+    {
+      "query": "주문 조회 endpoint",
+      "relevant_ids": [
+        "controller_mapping:com.example.OrderController:GET#/api/orders/{id}",
+        "java_method:com.example.OrderService.findById(Long)"
+      ]
+    },
+    {
+      "query": "사용자 생성 API",
+      "relevant_ids": [
+        "controller_mapping:com.example.UserController:POST#/api/users",
+        "java_method:com.example.UserService.createUser(UserDto)"
+      ]
+    },
+    {
+      "query": "이메일로 사용자 찾기",
+      "relevant_ids": [
+        "mybatis_stmt:com.example.UserMapper.findByEmail"
+      ]
+    },
+    {
+      "query": "상품 검색 키워드",
+      "relevant_ids": [
+        "controller_mapping:com.example.ProductController:GET#/api/products/search",
+        "java_method:com.example.ProductService.searchByName(String)",
+        "mybatis_stmt:com.example.ProductMapper.searchByKeyword"
+      ]
+    },
+    {
+      "query": "상품 가격 수정",
+      "relevant_ids": [
+        "java_method:com.example.ProductService.updatePrice(Long,BigDecimal)"
+      ]
+    },
+    {
+      "query": "주문 테이블 INSERT SQL",
+      "relevant_ids": [
+        "mybatis_stmt:com.example.OrderMapper.insertOrder"
+      ]
+    },
+    {
+      "query": "Order 엔티티 구조",
+      "relevant_ids": [
+        "jpa_entity:com.example.Order"
+      ]
+    },
+    {
+      "query": "User 엔티티의 컬럼 정의",
+      "relevant_ids": [
+        "jpa_entity:com.example.User"
+      ]
+    },
+    {
+      "query": "주문 할인 적용 로직",
+      "relevant_ids": [
+        "java_method:com.example.OrderService.applyDiscount(Long,BigDecimal)"
+      ]
+    },
+    {
+      "query": "사용자 클래스 서비스",
+      "relevant_ids": [
+        "java_class:com.example.UserService"
+      ]
+    },
+    {
+      "query": "주문 서비스 클래스",
+      "relevant_ids": [
+        "java_class:com.example.OrderService"
+      ]
+    },
+    {
+      "query": "orders 테이블에서 id 로 조회",
+      "relevant_ids": [
+        "mybatis_stmt:com.example.OrderMapper.findOrderById"
+      ]
+    },
+    {
+      "query": "상품 엔티티 정의",
+      "relevant_ids": [
+        "jpa_entity:com.example.Product"
+      ]
+    }
+  ]
+}

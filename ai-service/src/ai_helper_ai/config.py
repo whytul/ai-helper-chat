@@ -20,6 +20,9 @@ class CollectionSpec:
 # 부분 재인덱싱(파일 1개 / type 1개) 가능 (메모리 D4/D5 결정).
 COLLECTIONS: list[CollectionSpec] = [
     CollectionSpec(name="code_chunks", dense_dim=1024, sparse=True, distance="Cosine"),
+    # W6-1D 평가 전용 컬렉션. 운영 corpus 와 물리적 격리 — 검색 노이즈 방지.
+    # spec 은 운영과 동일(공정한 baseline). reranker A/B(W6-2)에서도 같은 컬렉션 재사용.
+    CollectionSpec(name="eval_corpus", dense_dim=1024, sparse=True, distance="Cosine"),
 ]
 
 
