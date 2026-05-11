@@ -51,6 +51,30 @@ public class AiServiceClient {
     }
   }
 
+  /** W6-1B 의 ai-service /api/index 호출. MDC userId/requestId 동일 forwarding. */
+  public AiServiceDtos.IndexResult index(AiServiceDtos.IndexRequest request) {
+    String userId = MDC.get(ApiRequestContextFilter.USER_ID_MDC);
+    String requestId = MDC.get(ApiRequestContextFilter.REQUEST_ID_MDC);
+    try {
+      return restClient
+          .post()
+          .uri("/api/index")
+          .headers(
+              h -> {
+                if (userId != null) h.add(ApiRequestContextFilter.USER_ID_HEADER, userId);
+                if (requestId != null) h.add(ApiRequestContextFilter.REQUEST_ID_HEADER, requestId);
+              })
+          .body(request)
+          .retrieve()
+          .body(AiServiceDtos.IndexResult.class);
+    } catch (RestClientResponseException e) {
+      throw new AiServiceException(
+          "ai-service responded " + e.getStatusCode() + ": " + e.getResponseBodyAsString(), e);
+    } catch (Exception e) {
+      throw new AiServiceException("ai-service call failed: " + e.getMessage(), e);
+    }
+  }
+
   public static class AiServiceException extends RuntimeException {
     public AiServiceException(String msg, Throwable cause) {
       super(msg, cause);

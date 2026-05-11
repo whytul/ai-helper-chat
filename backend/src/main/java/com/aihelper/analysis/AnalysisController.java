@@ -2,6 +2,7 @@ package com.aihelper.analysis;
 
 import com.aihelper.context.ApiRequestContextFilter;
 import com.aihelper.persistence.CallGraphPersistenceService;
+import com.aihelper.rag.JavaRagIndexer;
 import java.util.List;
 import org.slf4j.MDC;
 import org.springframework.http.MediaType;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -22,17 +24,32 @@ public class AnalysisController {
 
   private final JavaParserService service;
   private final CallGraphPersistenceService callGraphPersistence;
+  private final JavaRagIndexer javaRagIndexer;
 
   public AnalysisController(
-      JavaParserService service, CallGraphPersistenceService callGraphPersistence) {
+      JavaParserService service,
+      CallGraphPersistenceService callGraphPersistence,
+      JavaRagIndexer javaRagIndexer) {
     this.service = service;
     this.callGraphPersistence = callGraphPersistence;
+    this.javaRagIndexer = javaRagIndexer;
   }
 
-  /** Java 소스 1개 → 클래스/메서드/어노테이션 트리 (JavaSourceAnalyzer). */
+  /**
+   * Java 소스 1개 → 클래스/메서드/어노테이션 트리 (JavaSourceAnalyzer). {@code index=true} 시 추가로 청크화 → ai-service
+   * /api/index 호출 (best-effort, 실패해도 분석 응답은 그대로). {@code filePath} 는 payload 메타로만 박힘 (자연 키엔 미포함 —
+   * fqn 기반 멱등).
+   */
   @PostMapping(value = "/file", consumes = MediaType.APPLICATION_JSON_VALUE)
-  public AnalysisDtos.JavaSourceAnalysis analyze(@RequestBody AnalyzeRequest req) {
-    return service.analyze(req.source());
+  public AnalysisDtos.JavaSourceAnalysis analyze(
+      @RequestBody AnalyzeRequest req,
+      @RequestParam(defaultValue = "false") boolean index,
+      @RequestParam(required = false) String filePath) {
+    AnalysisDtos.JavaSourceAnalysis result = service.analyze(req.source());
+    if (index) {
+      javaRagIndexer.index(req.source(), filePath);
+    }
+    return result;
   }
 
   /** Java 소스 1개에서 {@code @RestController} 들의 endpoint 목록 추출. */
