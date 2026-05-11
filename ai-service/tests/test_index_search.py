@@ -104,8 +104,20 @@ def test_index_then_search_recovers_top_hit(test_run_id: str) -> None:
     assert "createOrder" in top_id, f"expected createOrder top hit, got {top_id} (hits={hits})"
     # payload 의 _external_id 는 응답에서 제거되고 hit.id 로 복원됨.
     assert "_external_id" not in hits[0]["payload"]
+    # _text 는 별도 hit.text 필드로 노출되고 payload 에선 제거됨.
+    assert "_text" not in hits[0]["payload"]
+    assert hits[0]["text"] == "public Order createOrder(OrderDto dto) { ... }"
+    # 운영 메타 자동 박힘 — 사후 추가 불가한 시점 정보 + 추적성.
+    p = hits[0]["payload"]
+    indexed_at = p.get("_indexed_at")
+    assert isinstance(indexed_at, str) and "T" in indexed_at, indexed_at
+    assert p.get("_embedding_model") == "bge-m3"
+    assert isinstance(p.get("_model_version"), str) and p["_model_version"]
+    assert isinstance(p.get("_token_count"), int) and p["_token_count"] > 0
+    # X-User-Id 헤더 없으면 dev fallback.
+    assert p.get("_ingestion_user") == "dev"
     # 사용자가 박은 type 은 그대로 살아있음.
-    assert hits[0]["payload"].get("type") == "java_method"
+    assert p.get("type") == "java_method"
 
 
 def test_index_unknown_collection_returns_400(test_run_id: str) -> None:

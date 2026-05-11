@@ -29,6 +29,7 @@ from ai_helper_ai.vectorstore.qdrant import (
     DENSE_VECTOR_NAME,
     EXTERNAL_ID_KEY,
     SPARSE_VECTOR_NAME,
+    TEXT_KEY,
     get_client,
     get_collection_spec,
 )
@@ -85,7 +86,12 @@ async def search(req: SearchRequest) -> SearchResult:
     for point in response.points:
         payload = dict(point.payload or {})
         external_id = payload.pop(EXTERNAL_ID_KEY, str(point.id))
-        hits.append(SearchHit(id=external_id, score=point.score, payload=payload))
+        # _text 는 별도 hit.text 필드로 노출 — payload 엔 안 남김(중복 회피).
+        # _indexed_at 등 다른 _-prefix 메타는 payload 에 그대로 두어 디버깅 가능.
+        text = payload.pop(TEXT_KEY, "")
+        hits.append(
+            SearchHit(id=external_id, text=text, score=point.score, payload=payload)
+        )
     return SearchResult(hits=hits)
 
 

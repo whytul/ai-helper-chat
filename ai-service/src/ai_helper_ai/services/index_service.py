@@ -10,20 +10,32 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timezone
 
 from qdrant_client.http.models import PointStruct, SparseVector
 
+from ai_helper_ai.context import get_user_id
+from ai_helper_ai.embedding.bge_m3 import count_tokens_batch, get_model_id
 from ai_helper_ai.schemas.embedding import EmbedRequest
 from ai_helper_ai.schemas.index import IndexRequest, IndexResult
 from ai_helper_ai.services import embedding_service
 from ai_helper_ai.vectorstore.qdrant import (
     DENSE_VECTOR_NAME,
+    EMBEDDING_MODEL_KEY,
     EXTERNAL_ID_KEY,
+    INDEXED_AT_KEY,
+    INGESTION_USER_KEY,
+    MODEL_VERSION_KEY,
     SPARSE_VECTOR_NAME,
+    TEXT_KEY,
+    TOKEN_COUNT_KEY,
     get_client,
     get_collection_spec,
     to_point_id,
 )
+
+# 모델 family 식별자 (qwen3-embedding 등 다른 family 로 교체 시 변경). 정확한 revision 은 _model_version.
+_EMBEDDING_MODEL_FAMILY = "bge-m3"
 
 
 async def index(req: IndexRequest) -> IndexResult:
@@ -34,14 +46,26 @@ async def index(req: IndexRequest) -> IndexResult:
 
     texts = [item.text for item in req.items]
     embedded = await embedding_service.embed(EmbedRequest(texts=texts))
+    token_counts = await asyncio.to_thread(count_tokens_batch, texts)
+    # batch 단위 단일 인덱싱 시각 — 청크별로 ms 단위 차이 안 의미. UTC ISO 8601.
+    indexed_at = datetime.now(timezone.utc).isoformat()
+    model_version = get_model_id()
+    ingestion_user = get_user_id()
 
     points: list[PointStruct] = []
-    for item, dense_vec, sparse_map in zip(
-        req.items, embedded.dense, embedded.sparse, strict=True
+    for item, dense_vec, sparse_map, token_count in zip(
+        req.items, embedded.dense, embedded.sparse, token_counts, strict=True
     ):
-        # payload 에 _external_id 박음 — 검색 시 원본 자연 키 복원용.
+        # payload 자동 박힘 — 추적성·표시·필터 메타. 사후 추가 불가한 시점 정보 우선.
+        # backend 인프라 필요한 _pipeline_version, _batch_id 는 별 단계.
         payload = dict(item.payload)
         payload[EXTERNAL_ID_KEY] = item.id
+        payload[TEXT_KEY] = item.text
+        payload[INDEXED_AT_KEY] = indexed_at
+        payload[EMBEDDING_MODEL_KEY] = _EMBEDDING_MODEL_FAMILY
+        payload[MODEL_VERSION_KEY] = model_version
+        payload[TOKEN_COUNT_KEY] = token_count
+        payload[INGESTION_USER_KEY] = ingestion_user
 
         vector: dict[str, list[float] | SparseVector] = {DENSE_VECTOR_NAME: dense_vec}
         if spec.sparse:

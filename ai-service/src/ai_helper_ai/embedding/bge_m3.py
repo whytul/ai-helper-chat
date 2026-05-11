@@ -35,6 +35,22 @@ def get_model() -> Any:
         return _model
 
 
+def get_model_id() -> str:
+    """현재 사용 중인 모델 id/path. 인덱싱 payload 의 _model_version 값."""
+    return os.getenv("BGE_M3_MODEL_PATH", _DEFAULT_MODEL_ID)
+
+
+def count_tokens_batch(texts: list[str]) -> list[int]:
+    """텍스트 batch 의 토큰 수 list — bge-m3 tokenizer 기준.
+
+    LLM 컨텍스트 budget 추적·청크 size 분포 분석용. 임베딩과 별개의 빠른 호출.
+    """
+    model = get_model()
+    # FlagEmbedding 의 BGEM3FlagModel 은 transformers Tokenizer 를 .tokenizer 로 노출.
+    encoded = model.tokenizer(texts, add_special_tokens=False)
+    return [len(ids) for ids in encoded["input_ids"]]
+
+
 def reset_model_for_test() -> None:
     """테스트 격리용. 운영 코드는 호출하지 말 것."""
     global _model

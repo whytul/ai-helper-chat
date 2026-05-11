@@ -37,6 +37,18 @@ NAMESPACE_UUID = uuid.UUID("6f1c7e3d-4a2b-4d8e-9f0c-1234567890ab")
 _DENSE_VECTOR_NAME = "dense"
 _SPARSE_VECTOR_NAME = "sparse"
 _EXTERNAL_ID_KEY = "_external_id"
+# 인덱싱 시 자동 박힘 — 검색 hit 의 별도 필드로 노출(LLM 컨텍스트용 본문).
+_TEXT_KEY = "_text"
+# 인덱싱 시각 (UTC ISO 8601). 청크 디버깅·TTL 식별용. payload 에 그대로 남김.
+_INDEXED_AT_KEY = "_indexed_at"
+# 모델 family ("bge-m3"). family 교체(예: → qwen3-embedding) 시 마이그레이션 추적.
+_EMBEDDING_MODEL_KEY = "_embedding_model"
+# 정확한 모델 id/path ("BAAI/bge-m3" 또는 BGE_M3_MODEL_PATH 값). 같은 family 내 revision 변경 추적.
+_MODEL_VERSION_KEY = "_model_version"
+# 청크 본문의 토큰 수 (bge-m3 tokenizer 기준). LLM 컨텍스트 budget·청크 size 분포 분석.
+_TOKEN_COUNT_KEY = "_token_count"
+# 인덱싱 trigger 한 사용자 (X-User-Id 헤더, 없으면 dev). 운영 audit 용. 청크 owner 아님 — 행위 추적.
+_INGESTION_USER_KEY = "_ingestion_user"
 
 _lock = threading.Lock()
 _client: QdrantClient | None = None
@@ -170,3 +182,9 @@ def to_point_id(external_id: str) -> str:
 DENSE_VECTOR_NAME = _DENSE_VECTOR_NAME
 SPARSE_VECTOR_NAME = _SPARSE_VECTOR_NAME
 EXTERNAL_ID_KEY = _EXTERNAL_ID_KEY
+TEXT_KEY = _TEXT_KEY
+INDEXED_AT_KEY = _INDEXED_AT_KEY
+EMBEDDING_MODEL_KEY = _EMBEDDING_MODEL_KEY
+MODEL_VERSION_KEY = _MODEL_VERSION_KEY
+TOKEN_COUNT_KEY = _TOKEN_COUNT_KEY
+INGESTION_USER_KEY = _INGESTION_USER_KEY

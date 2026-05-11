@@ -29,6 +29,9 @@ class SearchRequest(BaseModel):
 class SearchHit(BaseModel):
     # 호출 측이 인덱싱 시 보낸 원본 자연 키. payload 의 _external_id 에서 복원.
     id: str
+    # 청크 본문 — LLM 컨텍스트에 그대로 던질 수 있도록 별도 필드로 노출.
+    # 인덱싱 시 자동 박혔던 _text payload 에서 복원되며 응답 payload 에선 제거됨.
+    text: str
     score: float
     payload: dict[str, Any]
 
