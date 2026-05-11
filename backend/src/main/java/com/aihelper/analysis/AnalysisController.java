@@ -2,7 +2,10 @@ package com.aihelper.analysis;
 
 import com.aihelper.context.ApiRequestContextFilter;
 import com.aihelper.persistence.CallGraphPersistenceService;
+import com.aihelper.rag.ControllerRagIndexer;
 import com.aihelper.rag.JavaRagIndexer;
+import com.aihelper.rag.JpaEntityRagIndexer;
+import com.aihelper.rag.MyBatisRagIndexer;
 import java.util.List;
 import org.slf4j.MDC;
 import org.springframework.http.MediaType;
@@ -25,14 +28,23 @@ public class AnalysisController {
   private final JavaParserService service;
   private final CallGraphPersistenceService callGraphPersistence;
   private final JavaRagIndexer javaRagIndexer;
+  private final ControllerRagIndexer controllerRagIndexer;
+  private final MyBatisRagIndexer myBatisRagIndexer;
+  private final JpaEntityRagIndexer jpaEntityRagIndexer;
 
   public AnalysisController(
       JavaParserService service,
       CallGraphPersistenceService callGraphPersistence,
-      JavaRagIndexer javaRagIndexer) {
+      JavaRagIndexer javaRagIndexer,
+      ControllerRagIndexer controllerRagIndexer,
+      MyBatisRagIndexer myBatisRagIndexer,
+      JpaEntityRagIndexer jpaEntityRagIndexer) {
     this.service = service;
     this.callGraphPersistence = callGraphPersistence;
     this.javaRagIndexer = javaRagIndexer;
+    this.controllerRagIndexer = controllerRagIndexer;
+    this.myBatisRagIndexer = myBatisRagIndexer;
+    this.jpaEntityRagIndexer = jpaEntityRagIndexer;
   }
 
   /**
@@ -52,30 +64,65 @@ public class AnalysisController {
     return result;
   }
 
-  /** Java 소스 1개에서 {@code @RestController} 들의 endpoint 목록 추출. */
+  /**
+   * Java 소스 1개에서 {@code @RestController} 들의 endpoint 목록 추출. {@code index=true} 시 controller
+   * endpoint 청크 인덱싱.
+   */
   @PostMapping(value = "/controllers", consumes = MediaType.APPLICATION_JSON_VALUE)
   public List<AnalysisDtos.ControllerApiAnalysis> analyzeControllers(
-      @RequestBody AnalyzeRequest req) {
-    return service.analyzeControllers(req.source());
+      @RequestBody AnalyzeRequest req,
+      @RequestParam(defaultValue = "false") boolean index,
+      @RequestParam(required = false) String filePath) {
+    List<AnalysisDtos.ControllerApiAnalysis> result = service.analyzeControllers(req.source());
+    if (index) {
+      controllerRagIndexer.index(req.source(), filePath);
+    }
+    return result;
   }
 
-  /** 단일 mapper.xml + (옵션) Java {@code @Mapper} 인터페이스 매칭. */
+  /**
+   * 단일 mapper.xml + (옵션) Java {@code @Mapper} 인터페이스 매칭. {@code index=true} 시 SQL statement 청크 인덱싱.
+   * {@code filePath} 는 xml 경로 기준(java mapper 경로는 W6-1C-2 시점 미박음).
+   */
   @PostMapping(value = "/mybatis", consumes = MediaType.APPLICATION_JSON_VALUE)
-  public AnalysisDtos.MyBatisMapperAnalysis analyzeMyBatis(@RequestBody MyBatisRequest req) {
-    return service.analyzeMyBatisMapper(req.xmlSource(), req.javaSource());
+  public AnalysisDtos.MyBatisMapperAnalysis analyzeMyBatis(
+      @RequestBody MyBatisRequest req,
+      @RequestParam(defaultValue = "false") boolean index,
+      @RequestParam(required = false) String filePath) {
+    AnalysisDtos.MyBatisMapperAnalysis result =
+        service.analyzeMyBatisMapper(req.xmlSource(), req.javaSource());
+    if (index) {
+      myBatisRagIndexer.index(req.xmlSource(), req.javaSource(), filePath);
+    }
+    return result;
   }
 
-  /** 다중 mapper.xml — cross-mapper {@code <include refid="ns.id"/>} 인라인까지 처리. */
+  /**
+   * 다중 mapper.xml — cross-mapper {@code <include refid="ns.id"/>} 인라인까지 처리. {@code index=true} 시 모든
+   * statement 청크 인덱싱 (file_path 는 빈 문자열 박힘).
+   */
   @PostMapping(value = "/mybatis-bundle", consumes = MediaType.APPLICATION_JSON_VALUE)
   public List<AnalysisDtos.MyBatisMapperAnalysis> analyzeMyBatisBundle(
-      @RequestBody MyBatisBundleRequest req) {
-    return service.analyzeMyBatisBundle(req.xmlSources(), req.javaSource());
+      @RequestBody MyBatisBundleRequest req, @RequestParam(defaultValue = "false") boolean index) {
+    List<AnalysisDtos.MyBatisMapperAnalysis> result =
+        service.analyzeMyBatisBundle(req.xmlSources(), req.javaSource());
+    if (index) {
+      myBatisRagIndexer.indexBundle(req.xmlSources(), req.javaSource());
+    }
+    return result;
   }
 
-  /** Java 소스 1개에서 {@code @Entity} JPA 엔티티 + 관계 추출. */
+  /** Java 소스 1개에서 {@code @Entity} JPA 엔티티 + 관계 추출. {@code index=true} 시 entity 청크 인덱싱. */
   @PostMapping(value = "/entities", consumes = MediaType.APPLICATION_JSON_VALUE)
-  public List<AnalysisDtos.EntityAnalysis> analyzeEntities(@RequestBody AnalyzeRequest req) {
-    return service.analyzeEntities(req.source());
+  public List<AnalysisDtos.EntityAnalysis> analyzeEntities(
+      @RequestBody AnalyzeRequest req,
+      @RequestParam(defaultValue = "false") boolean index,
+      @RequestParam(required = false) String filePath) {
+    List<AnalysisDtos.EntityAnalysis> result = service.analyzeEntities(req.source());
+    if (index) {
+      jpaEntityRagIndexer.index(req.source(), filePath);
+    }
+    return result;
   }
 
   /**

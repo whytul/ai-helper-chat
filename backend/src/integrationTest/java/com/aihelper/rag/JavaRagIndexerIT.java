@@ -40,7 +40,7 @@ class JavaRagIndexerIT {
         new AiServiceProperties(
             server.url("/").toString().replaceAll("/$", ""), timeoutMs, "gemma4:e4b");
     var client = new AiServiceClient(props, RestClient.builder());
-    return new JavaRagIndexer(client);
+    return new JavaRagIndexer(new RagPublisher(client));
   }
 
   @Test
