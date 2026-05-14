@@ -7,7 +7,17 @@ from ai_helper_ai.config import settings
 from ai_helper_ai.errors import install_exception_handlers
 from ai_helper_ai.logging_config import configure_logging
 from ai_helper_ai.middleware import RequestContextMiddleware
-from ai_helper_ai.routers import chat, embedding, health, index, search, sql_inference
+from ai_helper_ai.routers import (
+    agent,
+    ask,
+    chat,
+    embedding,
+    health,
+    index,
+    search,
+    spec,
+    sql_inference,
+)
 from ai_helper_ai.telemetry import setup_telemetry
 
 
@@ -34,6 +44,9 @@ def create_app() -> FastAPI:
     app.include_router(embedding.router)
     app.include_router(index.router)
     app.include_router(search.router)
+    app.include_router(ask.router)
+    app.include_router(agent.router)
+    app.include_router(spec.router)
     setup_telemetry(app)
     return app
 

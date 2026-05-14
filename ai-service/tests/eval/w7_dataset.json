@@ -1,0 +1,100 @@
+{
+  "_comment": [
+    "W7 (b2) agentic 평가 dataset. tests/eval/w7_corpus/ 의 5개 .java 와 정합.",
+    "Single source of truth — 청크/call_edges/정답 모두 여기서 관리.",
+    "Tier 분배: 1-hop=1 / 2-3-hop=2 / cross-domain=1 / reverse-impact=1."
+  ],
+  "corpus": [
+    {
+      "id": "java_method:com.example.user.UserController.createUser(UserDto)",
+      "text": "@PostMapping(\"/users\")\npublic User createUser(@RequestBody UserDto dto) {\n    return userService.createUser(dto);\n}",
+      "payload": {"type": "java_method", "file_path": "tests/eval/w7_corpus/UserController.java"}
+    },
+    {
+      "id": "java_method:com.example.user.UserService.createUser(UserDto)",
+      "text": "public User createUser(UserDto dto) {\n    userValidator.validate(dto);\n    User user = userRepository.save(dto.toEntity());\n    emailService.sendWelcome(user.getEmail());\n    return user;\n}",
+      "payload": {"type": "java_method", "file_path": "tests/eval/w7_corpus/UserService.java"}
+    },
+    {
+      "id": "java_method:com.example.user.UserService.findByEmail(String)",
+      "text": "public User findByEmail(String email) {\n    return userRepository.findByEmail(email);\n}",
+      "payload": {"type": "java_method", "file_path": "tests/eval/w7_corpus/UserService.java"}
+    },
+    {
+      "id": "java_method:com.example.user.UserValidator.validate(UserDto)",
+      "text": "public void validate(UserDto dto) {\n    if (dto.getEmail() == null || dto.getEmail().isBlank()) {\n        throw new IllegalArgumentException(\"email is required\");\n    }\n    if (dto.getName() == null || dto.getName().isBlank()) {\n        throw new IllegalArgumentException(\"name is required\");\n    }\n}",
+      "payload": {"type": "java_method", "file_path": "tests/eval/w7_corpus/UserValidator.java"}
+    },
+    {
+      "id": "java_method:com.example.order.OrderController.createOrder(OrderDto)",
+      "text": "@PostMapping(\"/orders\")\npublic Order createOrder(@RequestBody OrderDto dto) {\n    return orderService.createOrder(dto);\n}",
+      "payload": {"type": "java_method", "file_path": "tests/eval/w7_corpus/OrderController.java"}
+    },
+    {
+      "id": "java_method:com.example.order.OrderService.createOrder(OrderDto)",
+      "text": "public Order createOrder(OrderDto dto) {\n    userService.findByEmail(dto.getUserEmail());\n    return orderRepository.save(dto.toEntity());\n}",
+      "payload": {"type": "java_method", "file_path": "tests/eval/w7_corpus/OrderService.java"}
+    }
+  ],
+  "call_edges": [
+    {"callerFqId": "com.example.user.UserController.createUser(UserDto)", "calleeFqId": "com.example.user.UserService.createUser(UserDto)", "kind": "method", "resolved": true},
+    {"callerFqId": "com.example.user.UserService.createUser(UserDto)", "calleeFqId": "com.example.user.UserValidator.validate(UserDto)", "kind": "method", "resolved": true},
+    {"callerFqId": "com.example.order.OrderController.createOrder(OrderDto)", "calleeFqId": "com.example.order.OrderService.createOrder(OrderDto)", "kind": "method", "resolved": true},
+    {"callerFqId": "com.example.order.OrderService.createOrder(OrderDto)", "calleeFqId": "com.example.user.UserService.findByEmail(String)", "kind": "method", "resolved": true},
+    {
+      "_external_comment": "외부 클래스 호출 (UserRepository/EmailService/OrderRepository) 은 backend 가 unresolved=false hint 로 박지만 우리 평가는 internal resolved 만 추적."
+    }
+  ],
+  "queries": [
+    {
+      "tier": 1,
+      "_label": "1-hop sanity",
+      "query": "사용자 입력을 검증하는 메서드",
+      "expected_tool_pattern": "search_only",
+      "relevant_ids": [
+        "java_method:com.example.user.UserValidator.validate(UserDto)"
+      ]
+    },
+    {
+      "tier": 2,
+      "_label": "callees chain — 사용자 생성 흐름",
+      "query": "사용자 생성 메서드가 호출하는 함수들을 분석해줘",
+      "expected_tool_pattern": "search+callees",
+      "relevant_ids": [
+        "java_method:com.example.user.UserService.createUser(UserDto)",
+        "java_method:com.example.user.UserValidator.validate(UserDto)"
+      ]
+    },
+    {
+      "tier": 2,
+      "_label": "callees chain — 주문 생성 흐름",
+      "query": "주문 생성 시 어떤 메서드들이 호출되는지 알려줘",
+      "expected_tool_pattern": "search+callees",
+      "relevant_ids": [
+        "java_method:com.example.order.OrderService.createOrder(OrderDto)",
+        "java_method:com.example.user.UserService.findByEmail(String)"
+      ]
+    },
+    {
+      "tier": 3,
+      "_label": "cross-domain callers — findByEmail 의존성",
+      "query": "이메일로 사용자를 찾는 메서드를 어디서 호출하는가",
+      "expected_tool_pattern": "search+callers",
+      "relevant_ids": [
+        "java_method:com.example.user.UserService.findByEmail(String)",
+        "java_method:com.example.order.OrderService.createOrder(OrderDto)"
+      ]
+    },
+    {
+      "tier": 4,
+      "_label": "reverse impact — 사용자 생성 API 영향",
+      "query": "사용자 생성 API 의 영향 범위를 분석해줘 — controller 부터 따라가서",
+      "expected_tool_pattern": "search+callers",
+      "relevant_ids": [
+        "java_method:com.example.user.UserController.createUser(UserDto)",
+        "java_method:com.example.user.UserService.createUser(UserDto)",
+        "java_method:com.example.user.UserValidator.validate(UserDto)"
+      ]
+    }
+  ]
+}
