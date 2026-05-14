@@ -11,6 +11,7 @@ from ai_helper_ai.routers import (
     agent,
     ask,
     chat,
+    dev,
     embedding,
     health,
     index,
@@ -47,6 +48,7 @@ def create_app() -> FastAPI:
     app.include_router(ask.router)
     app.include_router(agent.router)
     app.include_router(spec.router)
+    app.include_router(dev.router)
     setup_telemetry(app)
     return app
 
