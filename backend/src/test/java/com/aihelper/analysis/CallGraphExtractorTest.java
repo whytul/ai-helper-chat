@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.aihelper.analysis.AnalysisDtos.CallEdge;
 import com.github.javaparser.ParseProblemException;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class CallGraphExtractorTest {
@@ -228,5 +229,120 @@ class CallGraphExtractorTest {
     assertThat(e.kind()).isEqualTo("constructor");
     assertThat(e.calleeFqId()).isEqualTo("com.foo.A.<init>");
     assertThat(e.resolved()).isTrue();
+  }
+
+  // ── multi-file resolve (W4 부채 #13, D3-c) ─────────────────────────────────
+
+  @Test
+  void resolvesCrossFileMethodCallViaSourceSet() {
+    // UserService.createUser → UserRepository.save 를 cross-file 로 resolve.
+    // JavaParserTypeSolver 가 tempdir 의 com/example/user/UserRepository.java 를 lookup.
+    String userService =
+        """
+        package com.example.user;
+        public class UserService {
+            private final UserRepository repo;
+            public UserService(UserRepository repo) { this.repo = repo; }
+            public User createUser(User u) { return repo.save(u); }
+        }
+        """;
+    String userRepository =
+        """
+        package com.example.user;
+        public interface UserRepository {
+            User save(User user);
+        }
+        """;
+    String userEntity =
+        """
+        package com.example.user;
+        public class User {}
+        """;
+    var edges = extractor.extract(List.of(userService, userRepository, userEntity)).edges();
+    // UserService.createUser 의 repo.save(u) 호출 1개 — resolved cross-file.
+    assertThat(edges).hasSize(1);
+    CallEdge e = edges.get(0);
+    assertThat(e.callerFqId()).isEqualTo("com.example.user.UserService.createUser");
+    assertThat(e.calleeFqId()).isEqualTo("com.example.user.UserRepository.save");
+    assertThat(e.resolved()).isTrue();
+    assertThat(e.kind()).isEqualTo("method");
+  }
+
+  @Test
+  void resolvesCrossPackageReferenceViaSourceSet() {
+    // OrderService → UserService.findByEmail (cross-package, cross-file).
+    String orderService =
+        """
+        package com.example.order;
+        import com.example.user.UserService;
+        public class OrderService {
+            private final UserService userService;
+            public OrderService(UserService userService) { this.userService = userService; }
+            public void place(String email) { userService.findByEmail(email); }
+        }
+        """;
+    String userService =
+        """
+        package com.example.user;
+        public class UserService {
+            public Object findByEmail(String email) { return null; }
+        }
+        """;
+    var edges = extractor.extract(List.of(orderService, userService)).edges();
+    var orderEdge =
+        edges.stream()
+            .filter(x -> x.callerFqId().equals("com.example.order.OrderService.place"))
+            .findFirst()
+            .orElseThrow();
+    assertThat(orderEdge.calleeFqId()).isEqualTo("com.example.user.UserService.findByEmail");
+    assertThat(orderEdge.resolved()).isTrue();
+  }
+
+  @Test
+  void multiFileAggregatesEdgesFromAllSources() {
+    // 각 source 의 caller method 의 edge 가 모두 합집합으로 반환.
+    String a =
+        """
+        package com.foo;
+        public class A {
+            void m() { helper(); }
+            void helper() {}
+        }
+        """;
+    String b =
+        """
+        package com.foo;
+        public class B {
+            void m() { helper(); }
+            void helper() {}
+        }
+        """;
+    var edges = extractor.extract(List.of(a, b)).edges();
+    assertThat(edges).hasSize(2);
+    assertThat(edges)
+        .extracting(CallEdge::callerFqId)
+        .containsExactlyInAnyOrder("com.foo.A.m", "com.foo.B.m");
+  }
+
+  @Test
+  void emptySourcesListReturnsNoEdges() {
+    assertThat(extractor.extract(List.of()).edges()).isEmpty();
+  }
+
+  @Test
+  void duplicateTypeAcrossSourcesIsRejected() {
+    String a1 =
+        """
+        package com.foo;
+        public class Dup {}
+        """;
+    String a2 =
+        """
+        package com.foo;
+        public class Dup {}
+        """;
+    assertThatThrownBy(() -> extractor.extract(List.of(a1, a2)))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("Duplicate type");
   }
 }

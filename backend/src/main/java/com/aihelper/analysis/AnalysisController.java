@@ -126,12 +126,13 @@ public class AnalysisController {
   }
 
   /**
-   * 호출 그래프 추출 + 영속화. created_by 는 MDC userId (X-User-Id 헤더, 없으면 dev fallback). 응답은 runId + edges —
-   * runId 로 이후 조회 가능.
+   * 호출 그래프 추출 + 영속화. 입력은 source set ({@code sources: List<String>}) — multi-file resolve 로
+   * cross-file 호출도 fqId 박힘 (W4 부채 #13 closed, 2026-05-14). created_by 는 MDC userId (X-User-Id 헤더,
+   * 없으면 dev fallback). 응답은 runId + edges 합집합 — runId 로 이후 조회 가능.
    */
   @PostMapping(value = "/call-graph", consumes = MediaType.APPLICATION_JSON_VALUE)
-  public AnalysisDtos.CallGraphAnalysis analyzeCallGraph(@RequestBody AnalyzeRequest req) {
-    AnalysisDtos.CallGraphAnalysis extracted = service.analyzeCallGraph(req.source());
+  public AnalysisDtos.CallGraphAnalysis analyzeCallGraph(@RequestBody CallGraphRequest req) {
+    AnalysisDtos.CallGraphAnalysis extracted = service.analyzeCallGraph(req.sources());
     String createdBy = MDC.get(ApiRequestContextFilter.USER_ID_MDC);
     Long runId = callGraphPersistence.save(createdBy, extracted.edges());
     return new AnalysisDtos.CallGraphAnalysis(runId, extracted.edges());
@@ -156,6 +157,9 @@ public class AnalysisController {
   }
 
   public record AnalyzeRequest(String source) {}
+
+  /** 호출 그래프 분석 입력 — multi-file source set. 자세한 사양은 {@link CallGraphExtractor} 참조. */
+  public record CallGraphRequest(List<String> sources) {}
 
   public record MyBatisRequest(String xmlSource, String javaSource) {}
 
