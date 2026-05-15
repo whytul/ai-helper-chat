@@ -43,9 +43,7 @@ _TOP_LEVEL_TYPE_RE = re.compile(
     r"^\s*public\s+(?:abstract\s+|final\s+)?(class|interface|enum|record)\s+(\w+)",
     re.MULTILINE,
 )
-_TEST_METHOD_RE = re.compile(
-    r"@Test[\s\S]*?(?:void|public\s+void)\s+(\w+)\s*\(", re.MULTILINE
-)
+_TEST_METHOD_RE = re.compile(r"@Test[\s\S]*?(?:void|public\s+void)\s+(\w+)\s*\(", re.MULTILINE)
 
 
 # ===== Backend =====
@@ -89,9 +87,7 @@ async def _validate_test_parse(test_code: str) -> tuple[bool, str | None]:
 # ===== Source 파싱 (ai-service 측, backend N+1 회피) =====
 
 
-def _find_source_for_class(
-    sources: list[str], type_fq_id: str
-) -> str | None:
+def _find_source_for_class(sources: list[str], type_fq_id: str) -> str | None:
     """target class fq_id 의 source 검색. package + 클래스명 매칭."""
     target_pkg, target_cls = type_fq_id.rsplit(".", 1)
     for src in sources:
@@ -135,9 +131,7 @@ def _type_short(type_fq: str) -> str:
     return type_fq.rsplit(".", 1)[-1] if "." in type_fq else type_fq
 
 
-def _identify_mocks(
-    edges: list[dict[str, Any]], target_fq_id: str
-) -> list[MockDependency]:
+def _identify_mocks(edges: list[dict[str, Any]], target_fq_id: str) -> list[MockDependency]:
     """target method 의 callees 중 type 별 unique mock 대상 추출.
 
     resolved 만 — unresolved (?.X.method) 는 mock 대상 식별 불가 (Phase 2 부채).
@@ -188,8 +182,7 @@ def _build_test_generation_prompt(
 
     mock_lines = (
         "\n".join(
-            f"  - @Mock {m.type_short} {m.field_name};  // import {m.type_fq_id}"
-            for m in mocks
+            f"  - @Mock {m.type_short} {m.field_name};  // import {m.type_fq_id}" for m in mocks
         )
         or "  (no mock dependencies — pure unit test)"
     )
@@ -370,7 +363,9 @@ async def generate_unit_test(req: TestGenerationRequest) -> TestGenerationRespon
     meta.scenarios_generated = len(scenarios)
 
     # 6. 응답 합성.
-    test_class_name = _extract_test_class_name(test_code) if test_code else f"{_type_short(target_type)}Test"  # noqa: E501
+    test_class_name = (
+        _extract_test_class_name(test_code) if test_code else f"{_type_short(target_type)}Test"
+    )  # noqa: E501
 
     generated = GeneratedTest(
         class_name=test_class_name,

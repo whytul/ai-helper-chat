@@ -37,9 +37,7 @@ def test_confidence_low_for_deep_unknown_caller() -> None:
 def test_confidence_w4_higher_than_search() -> None:
     """같은 caller 가 w4 vs search 발견 시 w4 가 confidence ↑."""
     base_args = {"depth": 1, "edge_count": 1, "caller_annotation": "Service"}
-    w4_score = impact_analysis.compute_impact_confidence(
-        **base_args, discovered_via="w4_callers"
-    )
+    w4_score = impact_analysis.compute_impact_confidence(**base_args, discovered_via="w4_callers")
     search_score = impact_analysis.compute_impact_confidence(
         **base_args, discovered_via="search_code"
     )
@@ -81,8 +79,16 @@ def _make_callers() -> list[AffectedCaller]:
 def test_validate_accepts_valid_enum_levels() -> None:
     callers = _make_callers()
     raw = [
-        {"caller_fq_id": "com.example.user.UserController.createUser", "risk_level": "high", "rationale": "REST endpoint"},  # noqa: E501
-        {"caller_fq_id": "com.example.order.OrderService.createOrder", "risk_level": "medium", "rationale": "cross-domain"},  # noqa: E501
+        {
+            "caller_fq_id": "com.example.user.UserController.createUser",
+            "risk_level": "high",
+            "rationale": "REST endpoint",
+        },  # noqa: E501
+        {
+            "caller_fq_id": "com.example.order.OrderService.createOrder",
+            "risk_level": "medium",
+            "rationale": "cross-domain",
+        },  # noqa: E501
     ]
     result, fallback = impact_analysis._validate_risk_assessments(callers, raw)
     assert fallback == 0
@@ -93,7 +99,11 @@ def test_validate_accepts_valid_enum_levels() -> None:
 def test_validate_rejects_invalid_enum() -> None:
     callers = _make_callers()
     raw = [
-        {"caller_fq_id": "com.example.user.UserController.createUser", "risk_level": "critical", "rationale": "..."},  # noqa: E501
+        {
+            "caller_fq_id": "com.example.user.UserController.createUser",
+            "risk_level": "critical",
+            "rationale": "...",
+        },  # noqa: E501
     ]
     result, fallback = impact_analysis._validate_risk_assessments(callers, raw)
     assert fallback == 1
@@ -126,7 +136,11 @@ def test_validate_normalizes_case() -> None:
     """LLM 이 'HIGH' / 'High' 대신 'high' 로 normalize."""
     callers = _make_callers()
     raw = [
-        {"caller_fq_id": "com.example.user.UserController.createUser", "risk_level": "HIGH", "rationale": "x"},  # noqa: E501
+        {
+            "caller_fq_id": "com.example.user.UserController.createUser",
+            "risk_level": "HIGH",
+            "rationale": "x",
+        },  # noqa: E501
     ]
     result, fallback = impact_analysis._validate_risk_assessments(callers, raw)
     assert fallback == 0
@@ -152,26 +166,20 @@ public class UserService {}
 
 def test_extract_annotation_picks_up_rest_controller() -> None:
     sources = [_CONTROLLER_SRC]
-    ann = impact_analysis._extract_class_annotations(
-        sources, "com.example.user.UserController"
-    )
+    ann = impact_analysis._extract_class_annotations(sources, "com.example.user.UserController")
     assert ann == "Controller"
 
 
 def test_extract_annotation_falls_back_to_suffix() -> None:
     """annotation 없는 class — 클래스명 suffix 휴리스틱."""
     sources = [_SERVICE_SRC]
-    ann = impact_analysis._extract_class_annotations(
-        sources, "com.example.user.UserService"
-    )
+    ann = impact_analysis._extract_class_annotations(sources, "com.example.user.UserService")
     assert ann == "Service"
 
 
 def test_extract_annotation_returns_none_when_missing() -> None:
     sources = [_CONTROLLER_SRC]
-    ann = impact_analysis._extract_class_annotations(
-        sources, "com.example.unknown.X"
-    )
+    ann = impact_analysis._extract_class_annotations(sources, "com.example.unknown.X")
     assert ann is None
 
 

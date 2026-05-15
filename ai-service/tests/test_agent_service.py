@@ -49,8 +49,13 @@ class FakeCompletion:
     choices: list[FakeChoice]
 
 
-def _completion(*, content: str = "", tool_calls: list[tuple[str, str, dict]] | None = None,
-                finish_reason: str = "tool_calls", reasoning: str | None = None) -> FakeCompletion:
+def _completion(
+    *,
+    content: str = "",
+    tool_calls: list[tuple[str, str, dict]] | None = None,
+    finish_reason: str = "tool_calls",
+    reasoning: str | None = None,
+) -> FakeCompletion:
     """tool_calls=[(id, name, args_dict), ...] / 빈 list 면 LLM 이 답변."""
     tcs = [
         FakeToolCall(id=tid, function=FakeFunc(name=name, arguments=json.dumps(args)))
@@ -100,8 +105,11 @@ async def test_completed_without_tool_call(patched_client) -> None:
     patched_client.return_value = _completion(content="바로 답변", tool_calls=[])
 
     res = await run_agent_loop(
-        system_prompt="sys", user_query="q", tools=[FakeTool(name="t")],
-        max_iterations=5, include_reasoning=False,
+        system_prompt="sys",
+        user_query="q",
+        tools=[FakeTool(name="t")],
+        max_iterations=5,
+        include_reasoning=False,
     )
     assert res.stopped_reason == AgentStoppedReason.completed
     assert res.final_answer == "바로 답변"
@@ -118,8 +126,11 @@ async def test_happy_path_tool_then_answer(patched_client) -> None:
     ]
 
     res = await run_agent_loop(
-        system_prompt="sys", user_query="q", tools=[tool],
-        max_iterations=5, include_reasoning=False,
+        system_prompt="sys",
+        user_query="q",
+        tools=[tool],
+        max_iterations=5,
+        include_reasoning=False,
     )
     assert res.stopped_reason == AgentStoppedReason.completed
     assert res.final_answer == "search [1] 결과 분석"
@@ -136,8 +147,11 @@ async def test_max_iterations_reached(patched_client) -> None:
     patched_client.return_value = _completion(tool_calls=[("c", "t", {"a": 1})])
 
     res = await run_agent_loop(
-        system_prompt="s", user_query="q", tools=[tool],
-        max_iterations=3, include_reasoning=False,
+        system_prompt="s",
+        user_query="q",
+        tools=[tool],
+        max_iterations=3,
+        include_reasoning=False,
     )
     assert res.stopped_reason == AgentStoppedReason.max_iterations
     assert res.iterations == 3
@@ -149,8 +163,11 @@ async def test_invalid_tool_name_retries_then_stops(patched_client) -> None:
     patched_client.return_value = _completion(tool_calls=[("c", "ghost_tool", {})])
 
     res = await run_agent_loop(
-        system_prompt="s", user_query="q", tools=[FakeTool(name="real")],
-        max_iterations=5, include_reasoning=False,
+        system_prompt="s",
+        user_query="q",
+        tools=[FakeTool(name="real")],
+        max_iterations=5,
+        include_reasoning=False,
     )
     assert res.stopped_reason == AgentStoppedReason.invalid_tool_call
     assert len(res.traces) == 2  # initial + 1 retry, 둘 다 error trace.
@@ -164,8 +181,11 @@ async def test_invalid_json_arguments_retries_then_stops(patched_client) -> None
     patched_client.return_value = FakeCompletion(choices=[FakeChoice(message=msg)])
 
     res = await run_agent_loop(
-        system_prompt="s", user_query="q", tools=[FakeTool(name="t")],
-        max_iterations=5, include_reasoning=False,
+        system_prompt="s",
+        user_query="q",
+        tools=[FakeTool(name="t")],
+        max_iterations=5,
+        include_reasoning=False,
     )
     assert res.stopped_reason == AgentStoppedReason.invalid_tool_call
 
@@ -176,8 +196,11 @@ async def test_tool_internal_error_no_retry_immediate_stop(patched_client) -> No
     patched_client.return_value = _completion(tool_calls=[("c", "t", {})])
 
     res = await run_agent_loop(
-        system_prompt="s", user_query="q", tools=[tool],
-        max_iterations=5, include_reasoning=False,
+        system_prompt="s",
+        user_query="q",
+        tools=[tool],
+        max_iterations=5,
+        include_reasoning=False,
     )
     assert res.stopped_reason == AgentStoppedReason.tool_error
     assert res.iterations == 1
@@ -195,8 +218,11 @@ async def test_value_error_from_tool_treated_as_invalid_argument(patched_client)
     patched_client.return_value = _completion(tool_calls=[("c", "t", {})])
 
     res = await run_agent_loop(
-        system_prompt="s", user_query="q", tools=[tool],
-        max_iterations=5, include_reasoning=False,
+        system_prompt="s",
+        user_query="q",
+        tools=[tool],
+        max_iterations=5,
+        include_reasoning=False,
     )
     assert res.stopped_reason == AgentStoppedReason.invalid_tool_call
 
@@ -206,8 +232,11 @@ async def test_llm_error_propagates_to_stopped(patched_client) -> None:
     patched_client.side_effect = RuntimeError("ollama down")
 
     res = await run_agent_loop(
-        system_prompt="s", user_query="q", tools=[FakeTool(name="t")],
-        max_iterations=5, include_reasoning=False,
+        system_prompt="s",
+        user_query="q",
+        tools=[FakeTool(name="t")],
+        max_iterations=5,
+        include_reasoning=False,
     )
     assert res.stopped_reason == AgentStoppedReason.llm_error
     assert "ollama down" in res.final_answer
@@ -220,8 +249,11 @@ async def test_token_budget_exceeded_stops(patched_client, monkeypatch) -> None:
     patched_client.return_value = _completion(content="x", tool_calls=[])
 
     res = await run_agent_loop(
-        system_prompt="abcdef", user_query="ghij",  # 6+4=10 > 5
-        tools=[FakeTool(name="t")], max_iterations=5, include_reasoning=False,
+        system_prompt="abcdef",
+        user_query="ghij",  # 6+4=10 > 5
+        tools=[FakeTool(name="t")],
+        max_iterations=5,
+        include_reasoning=False,
     )
     assert res.stopped_reason == AgentStoppedReason.token_budget
 
@@ -236,8 +268,11 @@ async def test_include_reasoning_attaches_summary(patched_client) -> None:
     ]
 
     res = await run_agent_loop(
-        system_prompt="s", user_query="q", tools=[tool],
-        max_iterations=5, include_reasoning=True,
+        system_prompt="s",
+        user_query="q",
+        tools=[tool],
+        max_iterations=5,
+        include_reasoning=True,
     )
     assert res.traces[0].reasoning_summary is not None
     assert len(res.traces[0].reasoning_summary) == 200
@@ -251,8 +286,11 @@ async def test_include_reasoning_false_omits_summary(patched_client) -> None:
     ]
 
     res = await run_agent_loop(
-        system_prompt="s", user_query="q", tools=[tool],
-        max_iterations=5, include_reasoning=False,
+        system_prompt="s",
+        user_query="q",
+        tools=[tool],
+        max_iterations=5,
+        include_reasoning=False,
     )
     assert res.traces[0].reasoning_summary is None
 

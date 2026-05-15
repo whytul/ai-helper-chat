@@ -34,24 +34,29 @@ def _crud_endpoints(domain: str, dto: str) -> list[EndpointSpec]:
     return [
         EndpointSpec(
             fqId=f"{fq}.create{entity}({dto})",
-            httpMethod="POST", path=f"/{plural}",
+            httpMethod="POST",
+            path=f"/{plural}",
             parameters=[EndpointParameter(name="dto", type=dto, in_="body", required=True)],
             responseType=entity,
         ),
         EndpointSpec(
             fqId=f"{fq}.get{entity}(Long)",
-            httpMethod="GET", path=f"/{plural}/{{id}}",
+            httpMethod="GET",
+            path=f"/{plural}/{{id}}",
             parameters=[EndpointParameter(name="id", type="Long", in_="path", required=True)],
             responseType=entity,
         ),
         EndpointSpec(
             fqId=f"{fq}.list{entity}s()",
-            httpMethod="GET", path=f"/{plural}",
-            parameters=[], responseType=f"List<{entity}>",
+            httpMethod="GET",
+            path=f"/{plural}",
+            parameters=[],
+            responseType=f"List<{entity}>",
         ),
         EndpointSpec(
             fqId=f"{fq}.update{entity}(Long,{dto})",
-            httpMethod="PUT", path=f"/{plural}/{{id}}",
+            httpMethod="PUT",
+            path=f"/{plural}/{{id}}",
             parameters=[
                 EndpointParameter(name="id", type="Long", in_="path", required=True),
                 EndpointParameter(name="dto", type=dto, in_="body", required=True),
@@ -60,7 +65,8 @@ def _crud_endpoints(domain: str, dto: str) -> list[EndpointSpec]:
         ),
         EndpointSpec(
             fqId=f"{fq}.delete{entity}(Long)",
-            httpMethod="DELETE", path=f"/{plural}/{{id}}",
+            httpMethod="DELETE",
+            path=f"/{plural}/{{id}}",
             parameters=[EndpointParameter(name="id", type="Long", in_="path", required=True)],
             responseType="void",
         ),
@@ -123,8 +129,16 @@ def test_api_spec_generates_markdown_and_metadata() -> None:
     assert "UserController" in md
     assert "OrderController" in md
     # W11 (D50) corpus 보강 — CRUD 5 endpoint 가 모두 markdown 에.
-    for httpm_path in ("POST /users", "GET /users", "PUT /users", "DELETE /users",
-                       "POST /orders", "GET /orders", "PUT /orders", "DELETE /orders"):
+    for httpm_path in (
+        "POST /users",
+        "GET /users",
+        "PUT /users",
+        "DELETE /users",
+        "POST /orders",
+        "GET /orders",
+        "PUT /orders",
+        "DELETE /orders",
+    ):
         assert httpm_path in md, f"missing endpoint: {httpm_path}"
 
     # 정형 sanity — 두 controller, 각 5 endpoint (CRUD: POST/GET×2/PUT/DELETE).

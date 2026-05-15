@@ -121,7 +121,7 @@ class _FakeAsyncClient:
         # /api/analyze/callees/{fqId} — fake chain lookup.
         prefix = "/api/analyze/callees/"
         assert path.startswith(prefix), f"unexpected path: {path}"
-        fq_id = path[len(prefix):]
+        fq_id = path[len(prefix) :]
         return _FakeResponse(_FAKE_CHAINS.get(fq_id, []))
 
 

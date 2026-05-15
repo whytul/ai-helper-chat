@@ -69,16 +69,12 @@ def _resolve_n(rerank: bool, rerank_candidates: int | None, top_k: int) -> int:
     if not rerank:
         if rerank_candidates is not None:
             # rerank off 인데 candidates 가 들어옴 — 무시되니 사용자에게 알림(에러 X).
-            logger.warning(
-                "rerank_candidates=%d ignored — rerank=False", rerank_candidates
-            )
+            logger.warning("rerank_candidates=%d ignored — rerank=False", rerank_candidates)
         return top_k
 
     n = rerank_candidates if rerank_candidates is not None else top_k * _PREFETCH_MULTIPLIER
     if n > MAX_RERANK_CANDIDATES:
-        raise ValueError(
-            f"rerank_candidates={n} > server max {MAX_RERANK_CANDIDATES}"
-        )
+        raise ValueError(f"rerank_candidates={n} > server max {MAX_RERANK_CANDIDATES}")
     return max(n, top_k)
 
 
@@ -147,9 +143,7 @@ async def search(req: SearchRequest) -> SearchResult:
         ranked.sort(key=lambda x: x[2], reverse=True)
         ranked = ranked[: req.top_k]
         hits = [
-            SearchHit(
-                id=cid, text=ctext, score=rscore, retrieval_score=retr, payload=payload
-            )
+            SearchHit(id=cid, text=ctext, score=rscore, retrieval_score=retr, payload=payload)
             for cid, ctext, rscore, retr, payload in ranked
         ]
     else:

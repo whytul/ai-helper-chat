@@ -102,15 +102,9 @@ def test_ab_baseline_vs_rerank() -> None:
 
     # 요약 Δ
     print("\n" + "-" * 78)
-    print(
-        f"Δ avg Recall@10: {ab.rerank.avg_recall_at_10 - ab.baseline.avg_recall_at_10:+.4f}"
-    )
-    print(
-        f"Δ avg nDCG@10:   {ab.rerank.avg_ndcg_at_10 - ab.baseline.avg_ndcg_at_10:+.4f}"
-    )
-    print(
-        f"Δ avg MRR:       {ab.rerank.avg_mrr - ab.baseline.avg_mrr:+.4f}"
-    )
+    print(f"Δ avg Recall@10: {ab.rerank.avg_recall_at_10 - ab.baseline.avg_recall_at_10:+.4f}")
+    print(f"Δ avg nDCG@10:   {ab.rerank.avg_ndcg_at_10 - ab.baseline.avg_ndcg_at_10:+.4f}")
+    print(f"Δ avg MRR:       {ab.rerank.avg_mrr - ab.baseline.avg_mrr:+.4f}")
 
     _print_per_query_compare(ab.baseline, ab.rerank)
     print("=" * 78)

@@ -333,9 +333,7 @@ async def run_agent_loop(
             )
 
     # max_iterations 도달 (D16/D18).
-    logger.warning(
-        "agent: max_iterations %d reached without final answer", max_iterations
-    )
+    logger.warning("agent: max_iterations %d reached without final answer", max_iterations)
     return AgentLoopResult(
         final_answer="(최대 iteration 도달 — 최종 답변 없음)",
         iterations=max_iterations,

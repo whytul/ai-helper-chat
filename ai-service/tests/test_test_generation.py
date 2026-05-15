@@ -98,7 +98,9 @@ class _FakeResponse:
             import httpx
 
             raise httpx.HTTPStatusError(
-                "parse error", request=None, response=self  # type: ignore[arg-type]
+                "parse error",
+                request=None,
+                response=self,  # type: ignore[arg-type]
             )
 
     def json(self) -> Any:
@@ -297,7 +299,9 @@ def test_test_gen_no_dependency_target(monkeypatch: pytest.MonkeyPatch) -> None:
             if path == "/api/analyze/call-graph":
                 return _FakeResponse({"runId": 1, "edges": []})
             if path == "/api/analyze/file":
-                return _FakeResponse({"packageName": "com.example.user", "imports": [], "types": []})  # noqa: E501
+                return _FakeResponse(
+                    {"packageName": "com.example.user", "imports": [], "types": []}
+                )  # noqa: E501
             raise AssertionError(path)
 
     monkeypatch.setattr(test_generation.httpx, "AsyncClient", _NoDepClient)

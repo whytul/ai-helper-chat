@@ -95,10 +95,7 @@ def _patch_llm_descriptions(monkeypatch: pytest.MonkeyPatch):
 
     async def fake(components: list[Component]):
         return (
-            [
-                {"component_id": c.id, "description": f"{c.layer} 컴포넌트"}
-                for c in components
-            ],
+            [{"component_id": c.id, "description": f"{c.layer} 컴포넌트"} for c in components],
             False,  # llm_failed
         )
 

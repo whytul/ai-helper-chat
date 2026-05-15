@@ -73,14 +73,10 @@ async def index(req: IndexRequest) -> IndexResult:
             values = [sparse_map[i] for i in indices]
             vector[SPARSE_VECTOR_NAME] = SparseVector(indices=indices, values=values)
 
-        points.append(
-            PointStruct(id=to_point_id(item.id), vector=vector, payload=payload)
-        )
+        points.append(PointStruct(id=to_point_id(item.id), vector=vector, payload=payload))
 
     client = get_client()
     # qdrant-client 의 upsert 는 sync. event loop 차단 회피용 to_thread.
-    await asyncio.to_thread(
-        client.upsert, collection_name=req.collection, points=points, wait=True
-    )
+    await asyncio.to_thread(client.upsert, collection_name=req.collection, points=points, wait=True)
 
     return IndexResult(indexed=len(req.items), ids=[item.id for item in req.items])

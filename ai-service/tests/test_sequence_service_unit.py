@@ -203,8 +203,13 @@ def test_compose_markdown_includes_toc_and_diagrams() -> None:
         ),
     ]
     meta = GenerationMetadata(
-        llm_calls=2, backend_calls=3, label_total_count=4, label_fallback_count=1,
-        label_fallback_rate=0.25, actual_max_depth=2, truncated_count=1,
+        llm_calls=2,
+        backend_calls=3,
+        label_total_count=4,
+        label_fallback_count=1,
+        label_fallback_rate=0.25,
+        actual_max_depth=2,
+        truncated_count=1,
     )
     md = sequence_spec._compose_markdown(diagrams, meta)
 

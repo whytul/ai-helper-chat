@@ -103,9 +103,7 @@ def _build_llm_prompt(entity: EntitySpec) -> str:
     )
 
 
-def _validate_llm_output(
-    output: LLMErdEnhancement, entity: EntitySpec
-) -> tuple[bool, str | None]:
+def _validate_llm_output(output: LLMErdEnhancement, entity: EntitySpec) -> tuple[bool, str | None]:
     """LLM 출력 → 정형 일치 + 길이 가드."""
     if len(output.entity_description) > _MAX_ENTITY_DESC_LEN:
         return False, "description_too_long"
@@ -191,7 +189,7 @@ def _render_mermaid(entities: list[EntitySpec]) -> str:
             if rel.description:
                 label_parts.append(rel.description)
             label = ": ".join(label_parts)
-            lines.append(f"    {src} {symbol} {tgt_short} : \"{label}\"")
+            lines.append(f'    {src} {symbol} {tgt_short} : "{label}"')
     # 관계 없으면 erDiagram 만 있는 빈 다이어그램이라도 Mermaid 가 받아들임 — entity 만 표시.
     if len(lines) == 1:
         for e in entities:

@@ -288,6 +288,8 @@ def test_filter_only_returns_matching(test_run_id: str) -> None:
     qclient.delete(
         collection_name=_COLLECTION,
         points_selector=FilterSelector(
-            filter=Filter(must=[FieldCondition(key=_TEST_RUN_KEY, match=MatchValue(value=other_run))])  # noqa: E501
+            filter=Filter(
+                must=[FieldCondition(key=_TEST_RUN_KEY, match=MatchValue(value=other_run))]
+            )  # noqa: E501
         ),
     )

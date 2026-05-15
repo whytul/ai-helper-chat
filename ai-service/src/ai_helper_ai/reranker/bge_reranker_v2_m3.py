@@ -44,9 +44,7 @@ def _select_device_and_dtype() -> tuple[torch.device, bool]:
     """
     if torch.cuda.is_available():
         return torch.device("cuda"), True
-    logger.info(
-        "reranker: CUDA 미가용 — CPU + FP32 로 로드 (FP16 CPU 비효율 회피)"
-    )
+    logger.info("reranker: CUDA 미가용 — CPU + FP32 로 로드 (FP16 CPU 비효율 회피)")
     return torch.device("cpu"), False
 
 

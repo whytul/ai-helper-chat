@@ -182,9 +182,7 @@ async def test_llm_unknown_column_fallback(patched) -> None:
 async def test_llm_description_too_long_fallback(patched) -> None:
     long_desc = "x" * 60  # 60 > 50.
     patched.chat.return_value = _completion(
-        json.dumps(
-            {"table_description": "x", "column_descriptions": {"id": long_desc}}
-        )
+        json.dumps({"table_description": "x", "column_descriptions": {"id": long_desc}})
     )
     res = await table_spec.generate_table_spec(SpecTableRequest(java_sources=["// src"]))
 

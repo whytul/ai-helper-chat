@@ -98,9 +98,7 @@ def _extract_domain(fq_id: str) -> str:
     return "unknown"
 
 
-def _resolve_layer(
-    class_name: str | None, annotations: set[str], is_interface: bool
-) -> Layer:
+def _resolve_layer(class_name: str | None, annotations: set[str], is_interface: bool) -> Layer:
     """annotation 우선, 없으면 클래스명 suffix. interface + suffix 없음 → Repository."""
     if "RestController" in annotations or "Controller" in annotations:
         return "Controller"
@@ -334,9 +332,7 @@ def _safe_mermaid_id(comp_id: str) -> str:
     return comp_id.replace(".", "_")
 
 
-def _render_mermaid(
-    components: list[Component], dependencies: list[DependencyEdge]
-) -> str:
+def _render_mermaid(components: list[Component], dependencies: list[DependencyEdge]) -> str:
     """graph LR + domain subgraph + 점선 cross-domain edge.
 
     component 가 없거나 dependency 없어도 fallback (빈 graph 라도 syntax 유효).
@@ -449,8 +445,7 @@ def _compose_markdown(
     lines.append("")
     lines.append(f"- Components: {meta.components_found}")
     lines.append(
-        f"- Dependencies: {meta.dependency_edges_found} "
-        f"(cross-domain: {meta.cross_domain_edges})"
+        f"- Dependencies: {meta.dependency_edges_found} (cross-domain: {meta.cross_domain_edges})"
     )
     lines.append(
         f"- Description fallback: {meta.description_fallback_count}/"

@@ -97,9 +97,15 @@ def test_agent_basic_flow_returns_all_meta(test_run_id: str) -> None:
 
     # D9 일관 6개 + W7 신규 3개 = 9개 키 모두 항상 존재 (Optional 회피).
     for key in [
-        "answer", "citations", "chunks_in_context",
-        "context_token_count", "truncated", "hallucinated_citations",
-        "tool_calls", "iterations", "stopped_reason",
+        "answer",
+        "citations",
+        "chunks_in_context",
+        "context_token_count",
+        "truncated",
+        "hallucinated_citations",
+        "tool_calls",
+        "iterations",
+        "stopped_reason",
     ]:
         assert key in body, f"missing key {key!r}"
 

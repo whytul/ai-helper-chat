@@ -98,7 +98,7 @@ def chunk_id_to_function_id(chunk_id: str) -> str:
     가 알아서 분기 (search_code 가 java_method 위주로 회수되도록 prompt 유도 가능).
     """
     if chunk_id.startswith(_JAVA_METHOD_PREFIX):
-        return chunk_id[len(_JAVA_METHOD_PREFIX):]
+        return chunk_id[len(_JAVA_METHOD_PREFIX) :]
     return chunk_id  # 그대로 — call graph 에 없으면 backend 가 빈 list 반환
 
 
@@ -241,8 +241,7 @@ class GetCallChainTool:
         direction = arguments.get("direction", "both")
         if direction not in {"callers", "callees", "both"}:
             raise ValueError(
-                f"get_call_chain: invalid direction {direction!r}, "
-                "expected callers/callees/both"
+                f"get_call_chain: invalid direction {direction!r}, expected callers/callees/both"
             )
 
         async with httpx.AsyncClient(

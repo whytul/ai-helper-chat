@@ -26,9 +26,7 @@ from ai_helper_ai.services.spec.erd_spec import (
 
 
 def _column(name: str = "id", pk: bool = True) -> FieldSpec:
-    return FieldSpec(
-        fieldName=name, columnName=name, type="Long", primaryKey=pk, generated=pk
-    )
+    return FieldSpec(fieldName=name, columnName=name, type="Long", primaryKey=pk, generated=pk)
 
 
 def _rel(

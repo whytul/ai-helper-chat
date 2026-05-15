@@ -200,9 +200,7 @@ def _extract_ids_from_search_summary(summary: str) -> list[str]:
     return _SEARCH_HIT_ID_RE.findall(summary)
 
 
-async def _run_ask_query(
-    dataset: EvalDataset, collection: str, top_k: int
-) -> AgentEvalResult:
+async def _run_ask_query(dataset: EvalDataset, collection: str, top_k: int) -> AgentEvalResult:
     """D9 ask endpoint 평가 — chunks_in_context (LLM 이 본 청크) 로 retrieval metric."""
     per_query: list[AgentQueryResult] = []
     for q in dataset.queries:

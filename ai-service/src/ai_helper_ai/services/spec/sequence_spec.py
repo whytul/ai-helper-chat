@@ -286,7 +286,9 @@ def _render_mermaid(chain: list[ChainEdge], labels: list[MessageLabel]) -> str:
         label = label_by_idx.get(i, "")
         suffix = f" [{label}]" if label else ""
         arrow = "->>" if e.resolved else "-->>"  # unresolved = 점선
-        lines.append(f"    {e.from_participant}{arrow}{e.to_participant}: {e.method_name}(){suffix}")  # noqa: E501
+        lines.append(
+            f"    {e.from_participant}{arrow}{e.to_participant}: {e.method_name}(){suffix}"
+        )  # noqa: E501
 
     return "\n".join(lines)
 
@@ -412,6 +414,4 @@ async def generate_sequence_diagram(req: SpecSequenceRequest) -> SpecSequenceRes
         )
 
     markdown = _compose_markdown(diagrams, meta)
-    return SpecSequenceResponse(
-        diagrams=diagrams, markdown=markdown, generation_metadata=meta
-    )
+    return SpecSequenceResponse(diagrams=diagrams, markdown=markdown, generation_metadata=meta)

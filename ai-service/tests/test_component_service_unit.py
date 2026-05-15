@@ -84,27 +84,19 @@ def test_extract_domain_unknown_when_too_short() -> None:
 
 def test_resolve_layer_annotation_priority() -> None:
     # @Service annotation 이 클래스명 suffix 보다 우선.
-    assert (
-        component_spec._resolve_layer("UserHelper", {"Service"}, False) == "Service"
-    )
+    assert component_spec._resolve_layer("UserHelper", {"Service"}, False) == "Service"
 
 
 def test_resolve_layer_controller_annotations() -> None:
-    assert (
-        component_spec._resolve_layer("X", {"RestController"}, False) == "Controller"
-    )
+    assert component_spec._resolve_layer("X", {"RestController"}, False) == "Controller"
     assert component_spec._resolve_layer("X", {"Controller"}, False) == "Controller"
 
 
 def test_resolve_layer_suffix_fallback() -> None:
-    assert (
-        component_spec._resolve_layer("UserController", set(), False) == "Controller"
-    )
+    assert component_spec._resolve_layer("UserController", set(), False) == "Controller"
     assert component_spec._resolve_layer("UserService", set(), False) == "Service"
     assert component_spec._resolve_layer("UserServiceImpl", set(), False) == "Service"
-    assert (
-        component_spec._resolve_layer("UserRepository", set(), False) == "Repository"
-    )
+    assert component_spec._resolve_layer("UserRepository", set(), False) == "Repository"
     assert component_spec._resolve_layer("UserMapper", set(), False) == "Repository"
     assert component_spec._resolve_layer("UserDao", set(), False) == "Repository"
 

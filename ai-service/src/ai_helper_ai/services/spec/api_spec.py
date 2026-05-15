@@ -143,9 +143,7 @@ async def _enhance_controller(
 
     ok, reason = _validate_llm_output(parsed, controller)
     if not ok:
-        logger.warning(
-            "api_spec: LLM output inconsistent for %s — %s", controller.typeFqn, reason
-        )
+        logger.warning("api_spec: LLM output inconsistent for %s — %s", controller.typeFqn, reason)
         return controller, "inconsistent_with_struct"
 
     # 보강 적용 — 정형 필드는 건드리지 않고 description/param_purposes 만 채움.

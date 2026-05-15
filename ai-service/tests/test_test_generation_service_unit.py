@@ -38,10 +38,7 @@ def test_find_source_for_class_matches_package_and_name() -> None:
 
 def test_find_source_for_class_returns_none_when_missing() -> None:
     sources = ["package com.foo; public class Other {}"]
-    assert (
-        test_generation._find_source_for_class(sources, "com.example.user.UserService")
-        is None
-    )
+    assert test_generation._find_source_for_class(sources, "com.example.user.UserService") is None
 
 
 def test_extract_method_signature_returns_first_match() -> None:
@@ -52,10 +49,7 @@ def test_extract_method_signature_returns_first_match() -> None:
 
 
 def test_extract_method_signature_returns_none_when_missing() -> None:
-    assert (
-        test_generation._extract_method_signature(_USER_SERVICE_SRC, "nonExistentMethod")
-        is None
-    )
+    assert test_generation._extract_method_signature(_USER_SERVICE_SRC, "nonExistentMethod") is None
 
 
 # ===== _identify_mocks =====
@@ -82,9 +76,7 @@ def test_identify_mocks_aggregates_unique_resolved_callees() -> None:
             "kind": "method",
         },
     ]
-    mocks = test_generation._identify_mocks(
-        edges, "com.example.user.UserService.createUser"
-    )
+    mocks = test_generation._identify_mocks(edges, "com.example.user.UserService.createUser")
     mock_types = {m.type_fq_id for m in mocks}
     assert mock_types == {
         "com.example.user.UserValidator",
@@ -109,9 +101,7 @@ def test_identify_mocks_dedups_same_type() -> None:
             "kind": "method",
         },
     ]
-    mocks = test_generation._identify_mocks(
-        edges, "com.example.user.UserService.createUser"
-    )
+    mocks = test_generation._identify_mocks(edges, "com.example.user.UserService.createUser")
     assert len(mocks) == 1
     assert mocks[0].type_fq_id == "com.example.user.UserRepository"
 
@@ -125,10 +115,7 @@ def test_identify_mocks_skips_unresolved() -> None:
             "kind": "method",
         }
     ]
-    assert (
-        test_generation._identify_mocks(edges, "com.example.user.UserService.createUser")
-        == []
-    )
+    assert test_generation._identify_mocks(edges, "com.example.user.UserService.createUser") == []
 
 
 def test_identify_mocks_skips_self_call() -> None:
@@ -141,10 +128,7 @@ def test_identify_mocks_skips_self_call() -> None:
             "kind": "method",
         }
     ]
-    assert (
-        test_generation._identify_mocks(edges, "com.example.user.UserService.createUser")
-        == []
-    )
+    assert test_generation._identify_mocks(edges, "com.example.user.UserService.createUser") == []
 
 
 def test_identify_mocks_skips_jdk() -> None:
@@ -157,10 +141,7 @@ def test_identify_mocks_skips_jdk() -> None:
             "kind": "method",
         }
     ]
-    assert (
-        test_generation._identify_mocks(edges, "com.example.user.UserService.createUser")
-        == []
-    )
+    assert test_generation._identify_mocks(edges, "com.example.user.UserService.createUser") == []
 
 
 # ===== _camel_case / _fq_to_type / _type_short =====

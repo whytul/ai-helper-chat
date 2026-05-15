@@ -42,9 +42,7 @@ def _controller(typeFqn: str = "com.example.UserController") -> ControllerSpec: 
                 fqId=f"{typeFqn}.getUser(Long)",
                 httpMethod="GET",
                 path="/users/{id}",
-                parameters=[
-                    EndpointParameter(name="id", type="Long", in_="path", required=True)
-                ],
+                parameters=[EndpointParameter(name="id", type="Long", in_="path", required=True)],
                 responseType="User",
             ),
         ],
@@ -73,9 +71,7 @@ def _backend_raw(typeFqn: str = "com.example.UserController") -> list[dict[str, 
                     "fqId": f"{typeFqn}.getUser(Long)",
                     "httpMethod": "GET",
                     "path": "/users/{id}",
-                    "parameters": [
-                        {"name": "id", "type": "Long", "in": "path", "required": True}
-                    ],
+                    "parameters": [{"name": "id", "type": "Long", "in": "path", "required": True}],
                     "requestBody": None,
                     "responseType": "User",
                     "consumes": [],

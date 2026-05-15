@@ -91,7 +91,7 @@ class _FakeAsyncClient:
     async def get(self, path: str) -> _FakeResponse:
         prefix = "/api/analyze/callers/"
         assert path.startswith(prefix), f"unexpected GET: {path}"
-        callee_fq = path[len(prefix):]
+        callee_fq = path[len(prefix) :]
         return _FakeResponse(_FAKE_CALLERS.get(callee_fq, []))
 
 

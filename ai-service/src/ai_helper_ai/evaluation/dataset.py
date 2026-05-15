@@ -39,11 +39,9 @@ class EvalDataset:
 def load_dataset(path: str | Path) -> EvalDataset:
     raw = json.loads(Path(path).read_text(encoding="utf-8"))
     corpus = [
-        CorpusItem(id=c["id"], text=c["text"], payload=c.get("payload", {}))
-        for c in raw["corpus"]
+        CorpusItem(id=c["id"], text=c["text"], payload=c.get("payload", {})) for c in raw["corpus"]
     ]
     queries = [
-        EvalQuery(query=q["query"], relevant_ids=list(q["relevant_ids"]))
-        for q in raw["queries"]
+        EvalQuery(query=q["query"], relevant_ids=list(q["relevant_ids"])) for q in raw["queries"]
     ]
     return EvalDataset(corpus=corpus, queries=queries)

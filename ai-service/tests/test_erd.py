@@ -27,18 +27,43 @@ _BACKEND_RESPONSES: dict[str, list[dict[str, Any]]] = {
             "typeFqn": "com.example.user.User",
             "tableName": "users",
             "columns": [
-                {"fieldName": "id", "columnName": "id", "type": "Long",
-                 "primaryKey": True, "generated": True, "nullable": None, "length": None},
-                {"fieldName": "email", "columnName": "email", "type": "String",
-                 "primaryKey": False, "generated": False, "nullable": False, "length": 200},
-                {"fieldName": "name", "columnName": "name", "type": "String",
-                 "primaryKey": False, "generated": False, "nullable": False, "length": 100},
+                {
+                    "fieldName": "id",
+                    "columnName": "id",
+                    "type": "Long",
+                    "primaryKey": True,
+                    "generated": True,
+                    "nullable": None,
+                    "length": None,
+                },
+                {
+                    "fieldName": "email",
+                    "columnName": "email",
+                    "type": "String",
+                    "primaryKey": False,
+                    "generated": False,
+                    "nullable": False,
+                    "length": 200,
+                },
+                {
+                    "fieldName": "name",
+                    "columnName": "name",
+                    "type": "String",
+                    "primaryKey": False,
+                    "generated": False,
+                    "nullable": False,
+                    "length": 100,
+                },
             ],
             "relations": [
                 # Tier 2 inverse — dedup 대상.
-                {"fieldName": "orders", "kind": "OneToMany",
-                 "targetType": "com.example.order.Order",
-                 "mappedBy": "user", "joinColumn": None},
+                {
+                    "fieldName": "orders",
+                    "kind": "OneToMany",
+                    "targetType": "com.example.order.Order",
+                    "mappedBy": "user",
+                    "joinColumn": None,
+                },
             ],
         }
     ],
@@ -47,21 +72,47 @@ _BACKEND_RESPONSES: dict[str, list[dict[str, Any]]] = {
             "typeFqn": "com.example.order.Order",
             "tableName": "orders",
             "columns": [
-                {"fieldName": "id", "columnName": "id", "type": "Long",
-                 "primaryKey": True, "generated": True, "nullable": None, "length": None},
-                {"fieldName": "total", "columnName": "total", "type": "Long",
-                 "primaryKey": False, "generated": False, "nullable": False, "length": None},
+                {
+                    "fieldName": "id",
+                    "columnName": "id",
+                    "type": "Long",
+                    "primaryKey": True,
+                    "generated": True,
+                    "nullable": None,
+                    "length": None,
+                },
+                {
+                    "fieldName": "total",
+                    "columnName": "total",
+                    "type": "Long",
+                    "primaryKey": False,
+                    "generated": False,
+                    "nullable": False,
+                    "length": None,
+                },
             ],
             "relations": [
-                {"fieldName": "user", "kind": "ManyToOne",
-                 "targetType": "com.example.user.User",
-                 "mappedBy": None, "joinColumn": "user_id"},
-                {"fieldName": "cart", "kind": "OneToOne",
-                 "targetType": "com.example.cart.Cart",
-                 "mappedBy": None, "joinColumn": "cart_id"},
-                {"fieldName": "payments", "kind": "OneToMany",
-                 "targetType": "com.example.payment.Payment",
-                 "mappedBy": None, "joinColumn": "order_id"},
+                {
+                    "fieldName": "user",
+                    "kind": "ManyToOne",
+                    "targetType": "com.example.user.User",
+                    "mappedBy": None,
+                    "joinColumn": "user_id",
+                },
+                {
+                    "fieldName": "cart",
+                    "kind": "OneToOne",
+                    "targetType": "com.example.cart.Cart",
+                    "mappedBy": None,
+                    "joinColumn": "cart_id",
+                },
+                {
+                    "fieldName": "payments",
+                    "kind": "OneToMany",
+                    "targetType": "com.example.payment.Payment",
+                    "mappedBy": None,
+                    "joinColumn": "order_id",
+                },
             ],
         }
     ],
@@ -70,10 +121,24 @@ _BACKEND_RESPONSES: dict[str, list[dict[str, Any]]] = {
             "typeFqn": "com.example.cart.Cart",
             "tableName": "carts",
             "columns": [
-                {"fieldName": "id", "columnName": "id", "type": "Long",
-                 "primaryKey": True, "generated": True, "nullable": None, "length": None},
-                {"fieldName": "sessionKey", "columnName": "session_key", "type": "String",
-                 "primaryKey": False, "generated": False, "nullable": False, "length": 64},
+                {
+                    "fieldName": "id",
+                    "columnName": "id",
+                    "type": "Long",
+                    "primaryKey": True,
+                    "generated": True,
+                    "nullable": None,
+                    "length": None,
+                },
+                {
+                    "fieldName": "sessionKey",
+                    "columnName": "session_key",
+                    "type": "String",
+                    "primaryKey": False,
+                    "generated": False,
+                    "nullable": False,
+                    "length": 64,
+                },
             ],
             "relations": [],
         }
@@ -83,18 +148,40 @@ _BACKEND_RESPONSES: dict[str, list[dict[str, Any]]] = {
             "typeFqn": "com.example.product.Category",
             "tableName": "categories",
             "columns": [
-                {"fieldName": "id", "columnName": "id", "type": "Long",
-                 "primaryKey": True, "generated": True, "nullable": None, "length": None},
-                {"fieldName": "name", "columnName": "name", "type": "String",
-                 "primaryKey": False, "generated": False, "nullable": False, "length": 100},
+                {
+                    "fieldName": "id",
+                    "columnName": "id",
+                    "type": "Long",
+                    "primaryKey": True,
+                    "generated": True,
+                    "nullable": None,
+                    "length": None,
+                },
+                {
+                    "fieldName": "name",
+                    "columnName": "name",
+                    "type": "String",
+                    "primaryKey": False,
+                    "generated": False,
+                    "nullable": False,
+                    "length": 100,
+                },
             ],
             "relations": [
-                {"fieldName": "parent", "kind": "ManyToOne",
-                 "targetType": "com.example.product.Category",
-                 "mappedBy": None, "joinColumn": "parent_id"},
-                {"fieldName": "children", "kind": "OneToMany",
-                 "targetType": "com.example.product.Category",
-                 "mappedBy": "parent", "joinColumn": None},
+                {
+                    "fieldName": "parent",
+                    "kind": "ManyToOne",
+                    "targetType": "com.example.product.Category",
+                    "mappedBy": None,
+                    "joinColumn": "parent_id",
+                },
+                {
+                    "fieldName": "children",
+                    "kind": "OneToMany",
+                    "targetType": "com.example.product.Category",
+                    "mappedBy": "parent",
+                    "joinColumn": None,
+                },
             ],
         }
     ],
@@ -103,12 +190,33 @@ _BACKEND_RESPONSES: dict[str, list[dict[str, Any]]] = {
             "typeFqn": "com.example.payment.Payment",
             "tableName": "payments",
             "columns": [
-                {"fieldName": "id", "columnName": "id", "type": "Long",
-                 "primaryKey": True, "generated": True, "nullable": None, "length": None},
-                {"fieldName": "amount", "columnName": "amount", "type": "Long",
-                 "primaryKey": False, "generated": False, "nullable": False, "length": None},
-                {"fieldName": "method", "columnName": "method", "type": "String",
-                 "primaryKey": False, "generated": False, "nullable": False, "length": 30},
+                {
+                    "fieldName": "id",
+                    "columnName": "id",
+                    "type": "Long",
+                    "primaryKey": True,
+                    "generated": True,
+                    "nullable": None,
+                    "length": None,
+                },
+                {
+                    "fieldName": "amount",
+                    "columnName": "amount",
+                    "type": "Long",
+                    "primaryKey": False,
+                    "generated": False,
+                    "nullable": False,
+                    "length": None,
+                },
+                {
+                    "fieldName": "method",
+                    "columnName": "method",
+                    "type": "String",
+                    "primaryKey": False,
+                    "generated": False,
+                    "nullable": False,
+                    "length": 30,
+                },
             ],
             "relations": [],
         }
@@ -169,12 +277,7 @@ def test_erd_generates_for_w9_corpus_with_truth_match() -> None:
     assert total_rels == 4, f"expected 4 relationships after dedup, got {total_rels}"
 
     # 자기참조 — Category 의 parent.
-    self_refs = [
-        r
-        for e in entities
-        for r in e["relationships"]
-        if r["is_self_reference"]
-    ]
+    self_refs = [r for e in entities for r in e["relationships"] if r["is_self_reference"]]
     assert len(self_refs) == 1
 
     # User 의 orders (inverse) 가 제거됐는지 — User entity 의 relationships 가 빈 list.

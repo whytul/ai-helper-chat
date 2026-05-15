@@ -79,7 +79,7 @@ def load_w7_dataset(path: str | Path) -> W7EvalDataset:
 def chunk_id_to_function_id(chunk_id: str) -> str:
     """W6-1C-1 자연 키 → W4 call graph fqId. tools.py 와 동일 규약."""
     if chunk_id.startswith(_JAVA_METHOD_PREFIX):
-        return chunk_id[len(_JAVA_METHOD_PREFIX):]
+        return chunk_id[len(_JAVA_METHOD_PREFIX) :]
     return chunk_id
 
 
@@ -101,9 +101,7 @@ def find_callees(edges: list[W7CallEdge], caller_fqid: str) -> list[W7CallEdge]:
 _METHOD_DEF_RE = re.compile(r"\b(\w+)\s*\(", re.MULTILINE)
 
 
-def check_dataset_java_consistency(
-    dataset: W7EvalDataset, java_dir: str | Path
-) -> None:
+def check_dataset_java_consistency(dataset: W7EvalDataset, java_dir: str | Path) -> None:
     """corpus 의 각 method (fqId 의 마지막 부분 메서드명) 이 java 파일에 등장하는지 검증.
 
     엄격한 AST 파싱이 아닌 단순 grep — 작은 5 파일이라 false positive 위험 낮음.

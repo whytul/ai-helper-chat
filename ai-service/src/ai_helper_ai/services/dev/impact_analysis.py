@@ -70,9 +70,7 @@ async def _analyze_call_graph(sources: list[str]) -> None:
         resp.raise_for_status()
 
 
-async def _bfs_callers(
-    target_fq_id: str, max_depth: int
-) -> tuple[list[AffectedCaller], int]:
+async def _bfs_callers(target_fq_id: str, max_depth: int) -> tuple[list[AffectedCaller], int]:
     """backend `/api/analyze/callers/{fqId}` BFS. W12 BFS 반대 방향 — callees → callers.
 
     한 번 traverse — visited cycle 차단 + 첫 발견 depth 기억 + edge_count 누적.
@@ -123,9 +121,7 @@ async def _bfs_callers(
             depth=meta[0],
             edge_count=meta[1],
             discovered_via="w4_callers",
-            impact=ImpactRiskAssessment(
-                risk_level="medium", rationale="", confidence=0.0
-            ),
+            impact=ImpactRiskAssessment(risk_level="medium", rationale="", confidence=0.0),
         )
         for fq, meta in sorted(callers_meta.items())
     ]
@@ -224,9 +220,7 @@ async def _augment_with_search(
                 depth=0,  # search_code 발견 = depth 추적 불가
                 edge_count=0,
                 discovered_via="search_code",
-                impact=ImpactRiskAssessment(
-                    risk_level="medium", rationale="", confidence=0.0
-                ),
+                impact=ImpactRiskAssessment(risk_level="medium", rationale="", confidence=0.0),
             )
         )
     return additional, 1
@@ -251,16 +245,9 @@ def compute_impact_confidence(
     edge_signal = min(1.0, edge_count / 5.0)
     via_signal = 1.0 if discovered_via == "w4_callers" else 0.5
     annotation_signal = (
-        1.0 if caller_annotation == "Controller"
-        else 0.7 if caller_annotation == "Service"
-        else 0.4
+        1.0 if caller_annotation == "Controller" else 0.7 if caller_annotation == "Service" else 0.4
     )
-    confidence = (
-        depth_signal * 0.4
-        + edge_signal * 0.2
-        + via_signal * 0.2
-        + annotation_signal * 0.2
-    )
+    confidence = depth_signal * 0.4 + edge_signal * 0.2 + via_signal * 0.2 + annotation_signal * 0.2
     return max(0.0, min(1.0, confidence))
 
 
@@ -471,9 +458,7 @@ async def analyze_impact(req: ImpactAnalysisRequest) -> ImpactAnalysisResponse:
 
     # 3. search_code 보강 (D80 — agent loop 우회).
     w4_caller_types = {_fq_to_type(c.caller_fq_id) for c in callers}
-    additional, search_calls = await _augment_with_search(
-        req.target_method_fq_id, w4_caller_types
-    )
+    additional, search_calls = await _augment_with_search(req.target_method_fq_id, w4_caller_types)
     meta.search_calls = search_calls
     meta.callers_found_search = len(additional)
     callers.extend(additional)
