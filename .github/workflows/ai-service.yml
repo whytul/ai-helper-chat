@@ -39,4 +39,6 @@ jobs:
         run: uv run ruff format --check .
 
       - name: Test (pytest)
-        run: uv run pytest -q
+        # CI 에는 Qdrant / bge-m3 모델 / 통합 eval corpus 가 없으므로 해당 marker 들 skip.
+        # phase7_milestone 도 backend+LLM+Qdrant 모두 가용 가정 — Phase 7 운영 검증 마일스톤에서만.
+        run: uv run pytest -m "not embedding and not qdrant and not eval and not phase7_milestone" -q
