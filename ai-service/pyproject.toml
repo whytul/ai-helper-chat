@@ -49,6 +49,10 @@ markers = [
     # W6-1D baseline 평가 — bge-m3 + Qdrant 둘 다 필요. 평가 점수 출력만(임계값 assertion 없음).
     # 실행: ``pytest -m eval -v -s`` (-s 로 print 출력 보임).
     "eval: RAG baseline 평가 (Recall@10/nDCG@10/MRR). embedding + qdrant 마커 동반",
+    # Phase 7 운영 검증 마일스톤 — W16 진입 직전 일괄. backend + LLM + Qdrant 다 가용 필수.
+    # env BACKEND_AVAILABLE=1 LLM_AVAILABLE=1 QDRANT_AVAILABLE=1 로 활성. 임계값 합격/실패 검증.
+    "phase7_milestone: Phase 7 운영 검증 마일스톤 (15 endpoint 통합 측정)",
+    "requires_llm: 실 LLM 호출 (Ollama gemma4:e4b) 필요. monkey-patch 가능 시 일반 unit",
 ]
 
 [tool.ruff]
