@@ -38,7 +38,6 @@ from ai_helper_ai.schemas.component import (
 
 logger = logging.getLogger(__name__)
 
-_LLM_TIMEOUT_S = 120.0
 _DESC_MAX_LEN = 50
 _DESCRIPTION_FALLBACK_TRIGGER = 0.2  # W11/W12 trigger 패턴 일관
 
@@ -267,7 +266,8 @@ async def _call_llm_descriptions(
                 {"role": "user", "content": prompt},
             ],
             temperature=0,
-            timeout=_LLM_TIMEOUT_S,
+            timeout=settings.llm_timeout_s,
+            max_tokens=1000,  # W17 D99
         )
     except Exception as e:
         logger.warning("component_spec: LLM call failed: %s", e)

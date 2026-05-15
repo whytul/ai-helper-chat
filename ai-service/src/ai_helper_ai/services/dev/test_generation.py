@@ -34,7 +34,6 @@ from ai_helper_ai.schemas.test_generation import (
 
 logger = logging.getLogger(__name__)
 
-_LLM_TIMEOUT_S = 120.0  # Java code 생성 — W11/W12 description 보다 큼
 _RETRY_MAX = 1  # D70 parse fail 시 retry
 
 # 정규식 — Java source 의 method signature / annotation 추출.
@@ -243,7 +242,7 @@ async def _call_llm_test_generation(
                 {"role": "user", "content": prompt},
             ],
             temperature=0,
-            timeout=_LLM_TIMEOUT_S,
+            timeout=settings.llm_timeout_s,
         )
     except Exception as e:
         logger.warning("test_generation: LLM call failed: %s", e)

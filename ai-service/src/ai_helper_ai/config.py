@@ -36,7 +36,10 @@ class Settings(BaseSettings):
     llm_base_url: str = Field(default="http://localhost:11434/v1")
     llm_model: str = Field(default="gemma4:e4b")
     llm_api_key: str = Field(default="ollama")
-    llm_timeout_s: float = Field(default=60.0)
+    # W17 fix (D97) — Phase 7 milestone 측정에서 60s 부족 발견 (LLM call 응답 시간 25~30s,
+    # multi-call endpoint 누적 ↑). default 120, env LLM_TIMEOUT_S 로 운영 조정. service
+    # hardcoded _LLM_TIMEOUT_S 제거, 모두 이 값 참조.
+    llm_timeout_s: float = Field(default=120.0)
 
     app_host: str = Field(default="0.0.0.0")
     app_port: int = Field(default=8000)

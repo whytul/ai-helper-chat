@@ -32,7 +32,6 @@ from ai_helper_ai.schemas.erd import (
 
 logger = logging.getLogger(__name__)
 
-_LLM_TIMEOUT_S = 120.0
 _MAX_DESCRIPTION_LEN = 30  # relationship description (Mermaid label 안전선)
 _MAX_ENTITY_DESC_LEN = 80
 
@@ -127,8 +126,9 @@ async def _enhance_entity(entity: EntitySpec) -> tuple[EntitySpec, str | None]:
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0.1,
                 response_format={"type": "json_object"},
+                max_tokens=300,  # W17 D99
             ),
-            timeout=_LLM_TIMEOUT_S,
+            timeout=settings.llm_timeout_s,
         )
     except TimeoutError:
         return entity, "timeout"

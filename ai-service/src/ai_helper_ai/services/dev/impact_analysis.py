@@ -39,7 +39,6 @@ from ai_helper_ai.services.agent.tools import chunk_id_to_function_id
 
 logger = logging.getLogger(__name__)
 
-_LLM_TIMEOUT_S = 120.0
 _RATIONALE_MAX_LEN = 80
 _RISK_FALLBACK_TRIGGER = 0.2
 _VALID_RISK_LEVELS = {"high", "medium", "low"}
@@ -300,7 +299,8 @@ async def _call_llm_risk_assessment(
                 {"role": "user", "content": prompt},
             ],
             temperature=0,
-            timeout=_LLM_TIMEOUT_S,
+            timeout=settings.llm_timeout_s,
+            max_tokens=500,  # W17 D99
         )
     except Exception as e:
         logger.warning("impact_analysis: LLM call failed: %s", e)
