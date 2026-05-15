@@ -62,8 +62,8 @@ public class JavaParserService {
     return mybatisAnalyzer.analyzeAll(xmlSources, java);
   }
 
-  public CallGraphAnalysis analyzeCallGraph(String source) {
-    return callGraphExtractor.extract(source);
+  public CallGraphAnalysis analyzeCallGraph(List<String> sources) {
+    return callGraphExtractor.extract(sources);
   }
 
   public List<EntityAnalysis> analyzeEntities(String source) {
