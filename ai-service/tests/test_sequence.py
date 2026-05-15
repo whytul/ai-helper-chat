@@ -107,7 +107,7 @@ class _FakeAsyncClient:
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         pass
 
-    async def __aenter__(self) -> "_FakeAsyncClient":
+    async def __aenter__(self) -> _FakeAsyncClient:
         return self
 
     async def __aexit__(self, *exc: Any) -> None:
@@ -207,7 +207,7 @@ def test_sequence_endpoint_cross_domain_deep_chain(_patch_llm_labels: None) -> N
     body = resp.json()
     diag = body["diagrams"][0]
 
-    # 정답 chain: 5 edges (Controller→Service, Service→{findByEmail, save}, findByEmail→Repo.findByEmail)
+    # 정답 chain: 5 edges (Controller→Service, Service→{findByEmail, save}, findByEmail→Repo.findByEmail)  # noqa: E501
     edges = diag["chain"]
     assert len(edges) == 4
     # cross-domain — UserService 호출

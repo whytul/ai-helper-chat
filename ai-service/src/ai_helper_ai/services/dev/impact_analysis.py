@@ -282,7 +282,7 @@ def _build_risk_prompt(target_fq_id: str, callers: list[AffectedCaller]) -> str:
         "  - medium: 영향 있음, fallback 가능\n"
         "  - low: 간접 영향, 격리됨\n"
         f"- rationale: 한 줄 자연어 설명 (최대 {_RATIONALE_MAX_LEN}자, 명사구)\n"
-        "- 코드에 없는 비즈니스 컨텍스트 추측 X — depth/annotation/edge_count 에서 자연스러운 평가만\n\n"
+        "- 코드에 없는 비즈니스 컨텍스트 추측 X — depth/annotation/edge_count 에서 자연스러운 평가만\n\n"  # noqa: E501
         "응답은 반드시 JSON 형식 (다른 텍스트 X):\n"
         "{\n"
         '  "assessments": [\n'

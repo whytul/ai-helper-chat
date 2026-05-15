@@ -86,7 +86,7 @@ def reset_client_for_test() -> None:
     global _client
     with _lock:
         if _client is not None:
-            try:
+            try:  # noqa: SIM105
                 _client.close()
             except Exception:  # noqa: BLE001 — close 실패는 reset 흐름에서 무시.
                 pass
@@ -135,7 +135,7 @@ def _verify_spec(client: QdrantClient, spec: CollectionSpec) -> None:
     """기존 컬렉션 spec 과 코드 spec 비교. drift 면 raise (운영 보호).
 
     검사 항목: dense 차원, distance, sparse 유무. payload 인덱스·HNSW 튜닝 등 운영 파라미터는 미검사.
-    """
+    """  # noqa: E501
     info = client.get_collection(spec.name)
     actual_vectors: Any = info.config.params.vectors
     actual_dense = (

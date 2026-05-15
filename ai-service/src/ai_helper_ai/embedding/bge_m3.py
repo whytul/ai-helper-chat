@@ -5,7 +5,7 @@ W6-1A 결정사항:
 - 첫 호출 시 HuggingFace Hub 에서 모델 다운로드 (~2GB). 이후 ``~/.cache/huggingface`` 에 캐시.
 - FP16 사용 — 메모리 절약, 임베딩 품질 영향 무시 가능 수준.
 - 망분리 환경에서는 사전 다운로드된 모델 디렉토리를 ``BGE_M3_MODEL_PATH`` env 로 가리킬 것 (W17 영역).
-"""
+"""  # noqa: E501
 
 from __future__ import annotations
 

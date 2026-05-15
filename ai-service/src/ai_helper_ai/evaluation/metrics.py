@@ -2,7 +2,7 @@
 
 평가 입력: 한 query 마다 정답 청크 id list (relevant) + 시스템이 회수한 hit id list (retrieved, 점수순).
 모든 메트릭은 query 1개 단위로 계산, 평균은 호출 측에서 (run-level summary).
-"""
+"""  # noqa: E501
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ def recall_at_k(retrieved: list[str], relevant: list[str], k: int) -> float:
     """Recall@K — top-k 안에 들어온 정답 비율.
 
     relevant 가 비면 None 대신 0.0 (정의 불가지만 평균 산출 흐름 유지). 호출 측에서 빈 query 미포함이 좋음.
-    """
+    """  # noqa: E501
     if not relevant:
         return 0.0
     top = set(retrieved[:k])

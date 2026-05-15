@@ -10,7 +10,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from qdrant_client.http.models import PointStruct, SparseVector
 
@@ -34,7 +34,7 @@ from ai_helper_ai.vectorstore.qdrant import (
     to_point_id,
 )
 
-# 모델 family 식별자 (qwen3-embedding 등 다른 family 로 교체 시 변경). 정확한 revision 은 _model_version.
+# 모델 family 식별자 (qwen3-embedding 등 다른 family 로 교체 시 변경). 정확한 revision 은 _model_version.  # noqa: E501
 _EMBEDDING_MODEL_FAMILY = "bge-m3"
 
 
@@ -48,7 +48,7 @@ async def index(req: IndexRequest) -> IndexResult:
     embedded = await embedding_service.embed(EmbedRequest(texts=texts))
     token_counts = await asyncio.to_thread(count_tokens_batch, texts)
     # batch 단위 단일 인덱싱 시각 — 청크별로 ms 단위 차이 안 의미. UTC ISO 8601.
-    indexed_at = datetime.now(timezone.utc).isoformat()
+    indexed_at = datetime.now(UTC).isoformat()
     model_version = get_model_id()
     ingestion_user = get_user_id()
 

@@ -160,7 +160,7 @@ def _build_label_prompt(chain: list[ChainEdge]) -> str:
     return (
         "당신은 시퀀스 다이어그램의 message label 을 자연어로 보강하는 어시스턴트입니다.\n\n"
         "다음 호출 chain 의 각 edge 에 대해 짧은 자연어 label 을 응답하세요.\n"
-        f"- 호출의 의미만 표현 (최대 {_LABEL_MAX_LEN}자, 명사구 — 예: '회원가입 요청', '사용자 영속화')\n"
+        f"- 호출의 의미만 표현 (최대 {_LABEL_MAX_LEN}자, 명사구 — 예: '회원가입 요청', '사용자 영속화')\n"  # noqa: E501
         "- 새 참여자/메서드 도입 금지 — chain 에 있는 것만 참조\n"
         "- alt/loop/notes/par 같은 Mermaid 키워드 금지 (제어 흐름은 1차 미커버)\n"
         "- 코드에 없는 비즈니스 컨텍스트 추측 X — 메서드명에서 자연스러운 의미만\n\n"
@@ -286,7 +286,7 @@ def _render_mermaid(chain: list[ChainEdge], labels: list[MessageLabel]) -> str:
         label = label_by_idx.get(i, "")
         suffix = f" [{label}]" if label else ""
         arrow = "->>" if e.resolved else "-->>"  # unresolved = 점선
-        lines.append(f"    {e.from_participant}{arrow}{e.to_participant}: {e.method_name}(){suffix}")
+        lines.append(f"    {e.from_participant}{arrow}{e.to_participant}: {e.method_name}(){suffix}")  # noqa: E501
 
     return "\n".join(lines)
 

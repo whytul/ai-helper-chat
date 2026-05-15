@@ -117,7 +117,7 @@ def test_agent_unknown_collection_graceful_handling(test_run_id: str) -> None:
     LLM 의 retry/포기 패턴은 모델 의존이라 stopped_reason 까지 강제 X. error path 의 stopped
     분류 정확성은 모킹 unit (test_agent_service.test_value_error_from_tool_treated_as_invalid_argument)
     에서 더 정확히 검증. e2e 는 graceful 만.
-    """
+    """  # noqa: E501
     client = TestClient(app)
     res = client.post(
         "/api/agent",

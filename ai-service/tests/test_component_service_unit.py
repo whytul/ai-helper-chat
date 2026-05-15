@@ -11,9 +11,8 @@
 
 from __future__ import annotations
 
-from ai_helper_ai.schemas.component import Component, DependencyEdge, GenerationMetadata
+from ai_helper_ai.schemas.component import Component, DependencyEdge
 from ai_helper_ai.services.spec import component_spec
-
 
 # ===== _extract_class_info =====
 

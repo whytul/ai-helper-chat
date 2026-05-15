@@ -27,6 +27,7 @@ from ai_helper_ai.schemas.table import (
     SpecTableResponse,
     TableSpec,
 )
+
 # 모듈 속성 접근으로 사용 — `erd_spec._call_backend_entities` patch 가 자동 반영되게.
 # (import alias 로 받으면 patch 시 두 모듈 다 patch 해야 함 — 회피.)
 from ai_helper_ai.services.spec import erd_spec

@@ -203,10 +203,10 @@ def _build_test_generation_prompt(
         + (f"\nTarget source:\n```java\n{target_source}\n```\n" if target_source else "")
         + f"\nMock dependencies (정형 truth, @Mock 자동 setup):\n{mock_lines}\n\n"
         "다음 규칙을 따라 Java test 파일 전체 (package + imports + class) 를 출력하세요:\n"
-        "1. JUnit 5 (org.junit.jupiter.api.Test) + AssertJ (org.assertj.core.api.Assertions) + Mockito\n"
+        "1. JUnit 5 (org.junit.jupiter.api.Test) + AssertJ (org.assertj.core.api.Assertions) + Mockito\n"  # noqa: E501
         "2. @ExtendWith(MockitoExtension.class) 클래스 어노테이션\n"
         "3. 각 mock 은 @Mock 필드, target 은 @InjectMocks 필드\n"
-        "4. test method 명: `{target_method}_{scenario}_{expectation}` 패턴 (예: createUser_happyPath_savesAndSendsEmail)\n"
+        "4. test method 명: `{target_method}_{scenario}_{expectation}` 패턴 (예: createUser_happyPath_savesAndSendsEmail)\n"  # noqa: E501
         "5. 다음 시나리오 포함 (의미 있는 것만):\n"
         "   - happy path (정상 입력 → 정상 결과)\n"
         "   - null input (null 받으면 어떻게)\n"
@@ -370,7 +370,7 @@ async def generate_unit_test(req: TestGenerationRequest) -> TestGenerationRespon
     meta.scenarios_generated = len(scenarios)
 
     # 6. 응답 합성.
-    test_class_name = _extract_test_class_name(test_code) if test_code else f"{_type_short(target_type)}Test"
+    test_class_name = _extract_test_class_name(test_code) if test_code else f"{_type_short(target_type)}Test"  # noqa: E501
 
     generated = GeneratedTest(
         class_name=test_class_name,

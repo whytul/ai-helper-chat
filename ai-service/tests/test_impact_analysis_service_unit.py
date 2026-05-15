@@ -15,7 +15,6 @@ from ai_helper_ai.schemas.impact_analysis import (
 )
 from ai_helper_ai.services.dev import impact_analysis
 
-
 # ===== compute_impact_confidence =====
 
 
@@ -82,8 +81,8 @@ def _make_callers() -> list[AffectedCaller]:
 def test_validate_accepts_valid_enum_levels() -> None:
     callers = _make_callers()
     raw = [
-        {"caller_fq_id": "com.example.user.UserController.createUser", "risk_level": "high", "rationale": "REST endpoint"},
-        {"caller_fq_id": "com.example.order.OrderService.createOrder", "risk_level": "medium", "rationale": "cross-domain"},
+        {"caller_fq_id": "com.example.user.UserController.createUser", "risk_level": "high", "rationale": "REST endpoint"},  # noqa: E501
+        {"caller_fq_id": "com.example.order.OrderService.createOrder", "risk_level": "medium", "rationale": "cross-domain"},  # noqa: E501
     ]
     result, fallback = impact_analysis._validate_risk_assessments(callers, raw)
     assert fallback == 0
@@ -94,7 +93,7 @@ def test_validate_accepts_valid_enum_levels() -> None:
 def test_validate_rejects_invalid_enum() -> None:
     callers = _make_callers()
     raw = [
-        {"caller_fq_id": "com.example.user.UserController.createUser", "risk_level": "critical", "rationale": "..."},
+        {"caller_fq_id": "com.example.user.UserController.createUser", "risk_level": "critical", "rationale": "..."},  # noqa: E501
     ]
     result, fallback = impact_analysis._validate_risk_assessments(callers, raw)
     assert fallback == 1
@@ -127,7 +126,7 @@ def test_validate_normalizes_case() -> None:
     """LLM 이 'HIGH' / 'High' 대신 'high' 로 normalize."""
     callers = _make_callers()
     raw = [
-        {"caller_fq_id": "com.example.user.UserController.createUser", "risk_level": "HIGH", "rationale": "x"},
+        {"caller_fq_id": "com.example.user.UserController.createUser", "risk_level": "HIGH", "rationale": "x"},  # noqa: E501
     ]
     result, fallback = impact_analysis._validate_risk_assessments(callers, raw)
     assert fallback == 0

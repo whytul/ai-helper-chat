@@ -58,7 +58,7 @@ def test_compute_scores_strong_positive_pair_is_positive_logit() -> None:
 
 
 def test_compute_scores_normalize_returns_unit_interval() -> None:
-    """normalize=True 시 sigmoid 통과 → [0, 1]. FlagReranker compute_score(normalize=True) 와 의미 동일."""
+    """normalize=True 시 sigmoid 통과 → [0, 1]. FlagReranker compute_score(normalize=True) 와 의미 동일."""  # noqa: E501
     scores = compute_scores(
         [("주문 생성", "주문을 생성한다"), ("주문 생성", "고양이 사료")],
         normalize=True,

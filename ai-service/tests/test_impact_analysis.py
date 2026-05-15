@@ -77,7 +77,7 @@ class _FakeAsyncClient:
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         pass
 
-    async def __aenter__(self) -> "_FakeAsyncClient":
+    async def __aenter__(self) -> _FakeAsyncClient:
         return self
 
     async def __aexit__(self, *exc: Any) -> None:
@@ -168,7 +168,7 @@ def test_impact_endpoint_tier1_single_caller(_patch_llm: None) -> None:
 
 
 def test_impact_endpoint_tier3_cross_domain_depth2(_patch_llm: None) -> None:
-    """UserService.findByEmail → 2 callers (OrderService.createOrder depth=1, OrderController depth=2)."""
+    """UserService.findByEmail → 2 callers (OrderService.createOrder depth=1, OrderController depth=2)."""  # noqa: E501
     client = TestClient(app)
     resp = client.post(
         "/api/dev/impact",

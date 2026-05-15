@@ -29,5 +29,5 @@ class IndexRequest(BaseModel):
 
 class IndexResult(BaseModel):
     indexed: int
-    # 호출 측이 보낸 원본 자연 키 그대로 반사 (Qdrant point uuid 는 노출 안 함 — D5 fallback 가능성).
+    # 호출 측이 보낸 원본 자연 키 그대로 반사 (Qdrant point uuid 는 노출 안 함 — D5 fallback 가능성).  # noqa: E501
     ids: list[str]

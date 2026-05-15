@@ -14,7 +14,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from ai_helper_ai.main import app
-from ai_helper_ai.schemas.test_generation import MockDependency
 from ai_helper_ai.services.dev import test_generation
 
 _W7_JAVA_DIR = Path(__file__).parent / "eval" / "w7_corpus"
@@ -114,7 +113,7 @@ class _FakeAsyncClient:
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         pass
 
-    async def __aenter__(self) -> "_FakeAsyncClient":
+    async def __aenter__(self) -> _FakeAsyncClient:
         return self
 
     async def __aexit__(self, *exc: Any) -> None:
@@ -298,7 +297,7 @@ def test_test_gen_no_dependency_target(monkeypatch: pytest.MonkeyPatch) -> None:
             if path == "/api/analyze/call-graph":
                 return _FakeResponse({"runId": 1, "edges": []})
             if path == "/api/analyze/file":
-                return _FakeResponse({"packageName": "com.example.user", "imports": [], "types": []})
+                return _FakeResponse({"packageName": "com.example.user", "imports": [], "types": []})  # noqa: E501
             raise AssertionError(path)
 
     monkeypatch.setattr(test_generation.httpx, "AsyncClient", _NoDepClient)
