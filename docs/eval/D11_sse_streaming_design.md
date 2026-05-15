@@ -330,6 +330,91 @@ D11 의 절대 metric (TTFB/TTFT 절대값) 은 환경 의존:
 - D106 agent only event (tool_call/tool_result/iteration_change) 박힘이 별 매듭에서 진행 자연
 - ask SSE 의 D11 가치 입증 후 agent SSE 패턴 답습
 
+---
+
+## 14. Agent SSE (D11 2차 매듭) — 보강
+
+### D110 구현 옵션
+
+| | 옵션 | 가치 | 분량 |
+|---|---|---|---|
+| (A) post-hoc wrapper | `run()` 후 traces → event 변환 + answer split | SSE format 입증만, 실 streaming X | ↓ |
+| **(B) 부분 streaming, 새 함수** | service.py 에 stream_agent — loop 직접 구현 + iteration 별 yield + final LLM stream=True | **본질 streaming + 분량 통제** | 중 |
+| (C) loop.py 자체 generator 화 | 본질적 streaming, run() / stream_agent 한 코드 | 코드 중복 0 | ↑↑ |
+
+**결정: (B)** — loop.py 변경 X (회귀 안전), 새 함수에서 직접 loop + event yield. Phase 2 부채: (C) refactor 통한 코드 중복 제거.
+
+### D111 Agent event 흐름 detail
+
+```
+event: metadata
+  data: {"endpoint":"agent","model":"gemma4:e4b","request_id":"...","max_iterations":5}
+
+# Iteration 1 시작
+event: iteration_change
+  data: {"iteration":1}
+
+# LLM call (tool 결정) — tool_calls 응답 받음. 첫 iteration 은 LLM 응답 자체를
+# streaming 안 함 (tool 결정용, 짧은 응답). 또는 reasoning 만 streaming 가능 (D21).
+
+event: tool_call
+  data: {"iteration":1,"tool":"search_code","arguments":{"query":"..."},"reasoning_summary":"..."}
+
+event: tool_result
+  data: {"iteration":1,"tool":"search_code","result_size":3,"result_summary":"3 hits...","duration_ms":1234}
+
+# Iteration 2 (LLM 이 또 tool 호출)
+event: iteration_change
+  data: {"iteration":2}
+
+event: tool_call ...
+event: tool_result ...
+
+# 최종 LLM call (tool_calls 없음, 자연어 답변) — token streaming 활성
+event: citations
+  data: {"citations":[...],"chunks_in_context":[...]}
+
+event: token (×N) — final answer token streaming
+  data: {"text":"..."}
+
+event: done
+  data: {"generation_metadata":{"iterations":2,"stopped_reason":"completed","tool_calls":3,...}}
+```
+
+### D112 final LLM call 시점에 stream=True
+
+agent loop 의 LLM call 두 종류:
+- **Tool decision call** (iteration N): 짧은 응답 (tool_calls JSON), streaming 가치 ↓
+- **Final answer call**: 자연어 응답, streaming 가치 ↑
+
+1차 구현 — tool decision call 은 non-stream (단순), final answer call 만 stream=True. 단 final answer call 인지 미리 모름 (LLM 응답 받아야 결정).
+
+해결: **모든 LLM call 을 stream=True**. tool_calls 응답 받으면 token event 안 yield (buffer 만), 자연어 응답 받으면 token event yield.
+
+```python
+# 모든 iteration: stream=True
+async for chunk in stream:
+    delta = chunk.choices[0].delta
+    if delta.tool_calls:
+        # tool_calls 누적 (buffer)
+        ...
+    elif delta.content:
+        # 자연어 응답 — token event yield
+        yield event("token", {"text": delta.content})
+```
+
+근데 OpenAI streaming 의 tool_calls 누적 처리 복잡 (delta.tool_calls 가 partial). 단순화: **non-stream**.
+
+**1차 결정 — non-stream 모든 LLM call. token streaming X**. 단 iteration/tool event 는 실시간 yield (즉시 흘림). TTFB = 첫 LLM call 시작 시간 (기존 동기 응답 시간 일부) — ask SSE 보다 가치 ↓ but iteration event 자체 가치 ↑.
+
+**Phase 2 부채**: tool_calls streaming 정밀화 (partial tool_calls 누적 + token event 분기).
+
+### D113 Citations 추출
+
+W7 의 _extract_citations_from_traces 가 현재 빈 list 반환 (W7 v2 부채). SSE 의 citations event 도 빈. 단 tool_calls trace 의 result_summary 에 hit 내용 박혀있어 클라가 직접 파싱 가능 (W7 service.py 의 TODO 와 같이).
+
+→ SSE citations event = 빈 list (W7 service.py 일관). agent 의 진짜 citations 복원은 W7 v2 (SearchCodeTool 의 hit 캐싱).
+
 ## 13. 후속 진입
 
 ### UI 매듭 (W16 sub-feature)
