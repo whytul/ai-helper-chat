@@ -25,6 +25,8 @@ dependencies = [
     # client/server 는 minor 1 차이 이내여야 함 — server(docker-compose) 1.12 매칭 핀.
     # 운영 진입 시점(W17) 에 server·client 동시 업그레이드 검토.
     "qdrant-client>=1.12,<1.13",
+    # D11 SSE 스트리밍 (W7 fix 후 진입). EventSourceResponse + ping=10s 자동 keepalive.
+    "sse-starlette>=2.1",
 ]
 
 [build-system]
