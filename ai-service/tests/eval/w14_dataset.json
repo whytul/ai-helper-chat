@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "description": "W14 단위 테스트 자동 생성 평가 dataset (docs/eval/W14_test_generation_design.md §9). target method 별 expected mock set + scenario kind 패턴.",
+  "cases": [
+    {
+      "tier": 1,
+      "name": "UserValidator.validate (단순, dependency 0)",
+      "target_method_fq_id": "com.example.user.UserValidator.validate",
+      "expected_mocks": [],
+      "expected_min_scenarios": 2,
+      "expected_scenario_kinds_subset": ["happy", "exception"]
+    },
+    {
+      "tier": 2,
+      "name": "UserService.createUser (3 dependency, multi-mock)",
+      "target_method_fq_id": "com.example.user.UserService.createUser",
+      "expected_mocks": [
+        "com.example.user.UserValidator",
+        "com.example.user.UserRepository",
+        "com.example.notification.EmailService"
+      ],
+      "expected_min_scenarios": 2,
+      "expected_scenario_kinds_subset": ["happy"]
+    },
+    {
+      "tier": 3,
+      "name": "OrderService.createOrder (cross-domain, User 의존)",
+      "target_method_fq_id": "com.example.order.OrderService.createOrder",
+      "expected_mocks": [
+        "com.example.order.OrderRepository",
+        "com.example.user.UserService"
+      ],
+      "expected_min_scenarios": 1,
+      "expected_scenario_kinds_subset": ["happy"]
+    }
+  ],
+  "notes": [
+    "expected_mocks = W4 multi-file resolve 결과 가정 (W12 corpus 보강 + W4 PR 머지 후 실측 가능).",
+    "W14 branch (feat/phase5-w11 위) 의 corpus 에 UserRepository/EmailService/OrderRepository 미존재 — backend monkey-patch fake_edges 로 e2e 검증.",
+    "expected_scenario_kinds_subset = LLM 이 결정한 scenario 중 최소 포함해야 하는 kind. 정답 set 매칭 약함 (LLM 자유 영역) — subset 매칭.",
+    "Phase 2 부채: compile_pass_rate, assertion_semantic_correctness, test_coverage, overload 다중 method 처리.",
+    "운영 검증 마일스톤 (Phase 7 직전) 일괄 측정 — parse_valid_rate / mockito_setup_correctness / assertion_present_rate."
+  ]
+}
