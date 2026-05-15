@@ -99,16 +99,27 @@ def test_index_then_search_recovers_top_hit(test_run_id: str) -> None:
     assert res.status_code == 200, res.text
     hits = res.json()["hits"]
     assert len(hits) >= 1
-    # createOrder 가 가장 관련 — top hit 으로 회수돼야.
-    top_id = hits[0]["id"]
-    assert "createOrder" in top_id, f"expected createOrder top hit, got {top_id} (hits={hits})"
-    # payload 의 _external_id 는 응답에서 제거되고 hit.id 로 복원됨.
-    assert "_external_id" not in hits[0]["payload"]
-    # _text 는 별도 hit.text 필드로 노출되고 payload 에선 제거됨.
-    assert "_text" not in hits[0]["payload"]
-    assert hits[0]["text"] == "public Order createOrder(OrderDto dto) { ... }"
+    # createOrder 가 top 3 안에 회수돼야. (top-1 강제는 flaky — "주문 생성" 짧은 query 의
+    # RRF score 가 findUser 와 동점이 자주 나며 Qdrant 동점 정렬이 point uuid 순서에 따라
+    # 비결정적. reranker 가 필요한 종류의 차이라 W6-2 retrieval-only 검증으로는 top-3 으로 충분.)
+    # createOrder 가 top 3 안에 회수돼야. (top-1 강제는 flaky — "주문 생성" 짧은 query 의
+    # RRF score 가 다른 java_method/mybatis stmt 와 동점이 자주 나며 Qdrant 동점 정렬이
+    # point uuid 순서에 따라 비결정적. reranker 가 필요한 종류의 차이라 retrieval-only
+    # 검증으로는 top-3 으로 충분.)
+    top3_ids = [h["id"] for h in hits[:3]]
+    create_order_hit = next(
+        (h for h in hits[:3] if "createOrder" in h["id"]),
+        None,
+    )
+    assert create_order_hit is not None, (
+        f"expected createOrder in top 3, got {top3_ids} (hits={hits})"
+    )
+    # 이하 검증은 createOrder hit 기준 — top-1 가정 의존도 제거(같은 이유).
+    assert "_external_id" not in create_order_hit["payload"]
+    assert "_text" not in create_order_hit["payload"]
+    assert create_order_hit["text"] == "public Order createOrder(OrderDto dto) { ... }"
     # 운영 메타 자동 박힘 — 사후 추가 불가한 시점 정보 + 추적성.
-    p = hits[0]["payload"]
+    p = create_order_hit["payload"]
     indexed_at = p.get("_indexed_at")
     assert isinstance(indexed_at, str) and "T" in indexed_at, indexed_at
     assert p.get("_embedding_model") == "bge-m3"
@@ -139,6 +150,102 @@ def test_search_unknown_collection_returns_400() -> None:
         json={"collection": "no_such_collection", "query": "x", "top_k": 5},
     )
     assert res.status_code == 400
+
+
+def test_rerank_returns_retrieval_score_and_reorders(test_run_id: str) -> None:
+    """W6-2 — rerank=True 시 retrieval_score 가 채워지고 score 가 reranker confidence."""
+    client = TestClient(app)
+
+    items = [
+        {
+            "id": f"java_method:OrderService:cancelOrder#{test_run_id}",
+            "text": "public void cancelOrder(Long id) { order.cancel(); }",
+            "payload": {"type": "java_method", "_test_run": test_run_id},
+        },
+        {
+            "id": f"java_method:OrderService:createOrder#{test_run_id}",
+            "text": "public Order createOrder(OrderDto dto) { return repo.save(...); }",
+            "payload": {"type": "java_method", "_test_run": test_run_id},
+        },
+        {
+            "id": f"controller_mapping:OrderController:GET#/orders/{test_run_id}",
+            "text": "GET /orders → list 주문 목록",
+            "payload": {"type": "controller_mapping", "_test_run": test_run_id},
+        },
+    ]
+    res = client.post("/api/index", json={"collection": _COLLECTION, "items": items})
+    assert res.status_code == 200, res.text
+
+    res = client.post(
+        "/api/search",
+        json={
+            "collection": _COLLECTION,
+            "query": "주문을 생성하는 메서드",
+            "top_k": 3,
+            "rerank": True,
+            "filter": [{"key": _TEST_RUN_KEY, "value": test_run_id}],
+        },
+    )
+    assert res.status_code == 200, res.text
+    hits = res.json()["hits"]
+    assert len(hits) >= 1
+    # rerank on — 모든 hit 에 retrieval_score 채워짐(RRF 원본 보존).
+    for h in hits:
+        assert h["retrieval_score"] is not None, h
+        assert isinstance(h["retrieval_score"], float)
+        assert isinstance(h["score"], float)
+    # createOrder 가 top hit — reranker 가 의미 정밀화 (W6-1 baseline 에서도 OK 였던 케이스).
+    assert "createOrder" in hits[0]["id"], f"top={hits[0]['id']}, hits={hits}"
+
+
+def test_rerank_off_keeps_retrieval_score_none(test_run_id: str) -> None:
+    """rerank=False (default) — retrieval_score = None, score = RRF."""
+    client = TestClient(app)
+    client.post(
+        "/api/index",
+        json={
+            "collection": _COLLECTION,
+            "items": [
+                {
+                    "id": f"x#{test_run_id}",
+                    "text": "hello world",
+                    "payload": {"_test_run": test_run_id},
+                }
+            ],
+        },
+    )
+    res = client.post(
+        "/api/search",
+        json={
+            "collection": _COLLECTION,
+            "query": "hello",
+            "top_k": 5,
+            "filter": [{"key": _TEST_RUN_KEY, "value": test_run_id}],
+        },
+    )
+    assert res.status_code == 200, res.text
+    hits = res.json()["hits"]
+    assert len(hits) == 1
+    assert hits[0]["retrieval_score"] is None
+    assert isinstance(hits[0]["score"], float)
+
+
+def test_rerank_candidates_above_server_max_returns_400(test_run_id: str) -> None:
+    """운영 상한 초과 시 400 — silent clamp 회피(디버깅 함정)."""
+    client = TestClient(app)
+    res = client.post(
+        "/api/search",
+        json={
+            "collection": _COLLECTION,
+            "query": "x",
+            "top_k": 5,
+            "rerank": True,
+            "rerank_candidates": 9999,  # MAX_RERANK_CANDIDATES default 200 초과.
+        },
+    )
+    assert res.status_code == 400
+    body = res.json()
+    assert "server max" in body.get("detail", "")
 
 
 def test_filter_only_returns_matching(test_run_id: str) -> None:

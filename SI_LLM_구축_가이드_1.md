@@ -507,31 +507,43 @@ W5 에서 SQL 분석에 정착 (`SqlAnalysisCoordinator` + `HttpSqlInferenceFall
 - [x] Week 4: 호출 관계 추출 + PostgreSQL 저장 — JavaParser symbol-solver 기반 `CallGraphExtractor` (단일 파일, 외부 unresolved graceful), 생성자 호출 포함 (W3 보류분 함께 처리). 영속화 토대(`analysis_runs` 부모 / `call_edges` FK CASCADE) + 조회 API 3개 (run/callers/callees). testcontainers 도입 + repository/e2e 통합 테스트. 다중 파일/source set 입력은 D3-c 로 Phase 4 정확도 보강 시점에 합류. 자세한 구조는 §3.7 참조.
 - [x] Week 5: JPA 엔티티 분석 (`POST /api/analyze/entities`), Controller API 추출 (`POST /api/analyze/controllers`), **MyBatis Mapper 분석** (`POST /api/analyze/mybatis`, bundle 형태 `POST /api/analyze/mybatis-bundle` 로 cross-mapper `<include refid="ns.id"/>` 인라인), **동적 SQL Flattener** (`<where>`/`<set>`/`<trim>`/`<if>`/`<choose>`/`<foreach>`/`<include>`), **SQL 본문 분석** (jsqlparser 5.0), **LLM 추론 fallback** 체인 (정형 실패 시에만 ai-service `/api/infer/sql` 호출). 자세한 패턴은 §3.6 참조.
 
-### Phase 3: RAG 파이프라인 (2주)
+### Phase 3: RAG 파이프라인 (2주) — **완료 (2026-05-12)**
 
 #### Week 6 - 기본 RAG (결정 2026-05-11: **bge-m3 + bge-reranker-v2-m3 + Qdrant**, 단계 분리)
 
-**W6-1 retrieval-only baseline**
-- [ ] **bge-m3 임베딩** — **dense + sparse 2 mode 채택** (Multi-Functionality 중). multi-vec(ColBERT)는 영구 미채택 — 저장 비용 32x↑ + reranker(W6-2)가 동일 역할 중복. Qwen3-Embedding-8B 비교는 운영 GPU 결정 후 보류.
-- [ ] **Qdrant 1.12+** 인덱싱 (계층적 컨텍스트 포함). 운영=single-binary tar.gz + systemd, dev/CI=docker. pgvector 는 fallback 옵션으로 보류(전환 시 재인덱싱 1회).
-- [ ] 하이브리드 검색 — Qdrant native dense+sparse fusion + (선택) PG tsvector BM25.
-- [ ] baseline 측정 (Recall@10 / nDCG@10) — **Phase 8 평가 인프라 미니 셋업 동반** (W6 부터 측정 인프라가 자라야 W6-2 A/B 가 가능).
+**W6-1 retrieval-only baseline** — 완료 (2026-05-11~12)
+- [x] **bge-m3 임베딩** — **dense + sparse 2 mode 채택** (Multi-Functionality 중). multi-vec(ColBERT)는 영구 미채택 — 저장 비용 32x↑ + reranker(W6-2)가 동일 역할 중복. Qwen3-Embedding-8B 비교는 운영 GPU 결정 후 보류. (W6-1A)
+- [x] **Qdrant 1.12+** 인덱싱 (단일 통합 컬렉션 `code_chunks`, dense+sparse named vectors, startup ensure 패턴). 운영=single-binary tar.gz + systemd, dev/CI=docker. pgvector 는 fallback 옵션으로 보류(전환 시 재인덱싱 1회). (W6-1B)
+- [x] 하이브리드 검색 — Qdrant Query API prefetch dense+sparse → Fusion.RRF. PG tsvector BM25 는 Qdrant hybrid 로 충분해서 미도입.
+- [x] Java/Controller/MyBatis/JPA 청크 추출 + 인덱싱 wiring (W6-1C-1/C-2). 자연 키 형식 확정.
+- [x] payload 운영 메타 보강 — `_text` / `_indexed_at` / `_embedding_model` / `_model_version` / `_token_count` / `_ingestion_user`.
+- [x] baseline 측정 (W6-1D, `docs/eval/W6-1D_baseline.md`): **Recall@10 = 0.9667 / nDCG@10 = 0.8753 / MRR = 0.8467** (가상 SI 도메인 20 청크 / 15 query). 평가 인프라(`ai-service/evaluation/`, pytest `eval` 마커) 동반.
 
-**W6-2 reranker 추가**
-- [ ] **bge-reranker-v2-m3** cross-encoder 재정렬 (top-K → top-N). 같은 BGE 시리즈, 다국어, ~568M params.
-- [ ] W6-1 baseline 대비 A/B 측정 → 도입 효과 데이터로 가시화. 운영 비용/효과 trade-off 검토 후 채택/보류.
+**W6-2 reranker 추가** — 완료 (2026-05-12, `docs/eval/W6-2_design.md` / `W6-2_reranker_ab.md`)
+- [x] **bge-reranker-v2-m3** cross-encoder 재정렬. 구현은 **transformers 직접 사용** (FlagEmbedding 1.4.0 의 FlagReranker 는 transformers 5.x 호환 ❌). lazy singleton + CPU/GPU 자동 분기 + max_length=512 + single-logit `view(-1).float()` + normalize(sigmoid) 옵션.
+- [x] API 설계: `SearchRequest.rerank` opt-in + `rerank_candidates` (단일 식 `N = rerank ? rerank_candidates : top_k`, `prefetch = N×4`). `SearchHit.retrieval_score` 신규 필드(rerank on 시 RRF 원본 보존). 상한은 service env `MAX_RERANK_CANDIDATES` (운영 정책 vs schema contract 역할 분리).
+- [x] W6-1 baseline 대비 A/B 측정 (동일 인덱싱 상태, `run_ab`): **Δ Recall@10 +0.0333 / nDCG@10 +0.0650 / MRR +0.0756**. 2-hop 부분 회수 회복 + 의도 일치 top-1 정정에서 큰 가치.
 
-#### Week 7 - **Agentic RAG (NEW)**
-- [ ] LangGraph 기반 Agent 워크플로우
+**D9 — 자유 경로 데모 (W7 전 prototype, 2026-05-12)** — `docs/eval/D9_ask_prototype_design.md`
+- [x] 단순 RAG endpoint `POST /api/ask` — 검색(rerank opt-in W6-2 일관) → token budget prefix slice → system 프롬프트 stuff (footnote `[N]` 인용, 청크 ID 미노출 — 작은 모델 환각 방어, "근거 없으면 모른다" 지시) → chat → `_validate_citations` 후처리.
+- [x] `AskResponse` 6개 메타 모두 항상 존재 (Optional 회피): answer/citations/chunks_in_context/context_token_count/truncated/hallucinated_citations. **빈 검색이면 LLM 호출 회피 + 고정 응답** (비용·지연 0 + 환각 방어).
+- [ ] 운영 setup 부채 — `OLLAMA_CONTEXT_LENGTH=16384` 또는 Modelfile `PARAMETER num_ctx 16384` (Ollama OpenAI 호환 API 가 `num_ctx` 미지원, 운영 시 컨텍스트 잘림 방지). W17 진입 시.
+- [ ] D11 — 스트리밍(SSE + citations-first event) 오픈.
+- [ ] D12 — 답변 캐싱 오픈 (schema 옵션도 미리 안 박음).
+
+#### Week 7 - **Agentic RAG (NEW)** — 다음 진입
+- [ ] LangGraph 기반 Agent 워크플로우 (D7-A 결정: Python(ai-service) 측에 박음. Spring AI 미도입)
 - [ ] Function Calling 통합 (Gemma 4 네이티브)
 - [ ] 다단계 추론 검증
 
 **완료 기준**: "createUser의 영향 분석" → LLM이 자동으로 여러 도구 호출하여 분석
 
-### Phase 4: 산출물 생성 - 1차 (3주)
+### Phase 4: 산출물 생성 - 1차 (3주) — **순서 변경 (D8-B 결정, 2026-05-12)**
 
-- Week 8: ERD (256K 컨텍스트로 한 번에 처리)
-- Week 9: API 명세서 (멀티모달로 Swagger UI 스크린샷 분석 추가 가능)
+가이드 원래 순서 (ERD → API 명세 → 테이블 정의서) 에서 **API 명세 먼저** 로 조정. 이유: Controller 청크(W6-1C-2 완료) 만으로 산출 가능 — 입력 단일·LLM 1턴, 빠른 가치 검증·이해관계자 데모 친화. ERD 는 통합 결과물 성격이라 다음, 테이블 정의서는 ERD 와 묶이므로 마지막.
+
+- Week 8: **API 명세서** (멀티모달로 Swagger UI 스크린샷 분석 추가 가능) — 가이드 원래 W9 였음
+- Week 9: ERD (256K 컨텍스트로 한 번에 처리) — 가이드 원래 W8 였음
 - Week 10: 테이블 정의서
 
 ### Phase 5: 산출물 생성 - 2차 (3주)

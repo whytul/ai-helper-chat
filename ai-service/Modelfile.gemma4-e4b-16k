@@ -1,0 +1,7 @@
+# W7/W11 agent 의 컨텍스트 부담 대응 — num_ctx 16K (W11 진입 전 정리, 2026-05-14).
+# 모델 카드 컨텍스트는 128K 지만 Ollama default(2048~4096) 가 부족 → 16K 로 띄움.
+# 등록: `ollama create gemma4-e4b-16k -f Modelfile.gemma4-e4b-16k`
+# 사용: .env 의 LLM_MODEL=gemma4-e4b-16k
+
+FROM gemma4:e4b
+PARAMETER num_ctx 16384
