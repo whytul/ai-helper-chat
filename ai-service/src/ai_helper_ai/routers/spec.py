@@ -2,9 +2,10 @@ from fastapi import APIRouter, HTTPException
 
 from ai_helper_ai.schemas.crud_matrix import SpecCrudMatrixRequest, SpecCrudMatrixResponse
 from ai_helper_ai.schemas.erd import SpecErdRequest, SpecErdResponse
+from ai_helper_ai.schemas.sequence import SpecSequenceRequest, SpecSequenceResponse
 from ai_helper_ai.schemas.spec import SpecApiRequest, SpecApiResponse
 from ai_helper_ai.schemas.table import SpecTableRequest, SpecTableResponse
-from ai_helper_ai.services.spec import api_spec, crud_matrix, erd_spec, table_spec
+from ai_helper_ai.services.spec import api_spec, crud_matrix, erd_spec, sequence_spec, table_spec
 
 router = APIRouter(prefix="/api/spec", tags=["artifact"])
 
@@ -38,5 +39,14 @@ async def generate_table(req: SpecTableRequest) -> SpecTableResponse:
 async def generate_crud_matrix(req: SpecCrudMatrixRequest) -> SpecCrudMatrixResponse:
     try:
         return await crud_matrix.generate_crud_matrix(req)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+@router.post("/sequence", response_model=SpecSequenceResponse)
+async def generate_sequence(req: SpecSequenceRequest) -> SpecSequenceResponse:
+    """W12 — entry_points 별 시퀀스 다이어그램 (Mermaid sequenceDiagram + LLM label)."""
+    try:
+        return await sequence_spec.generate_sequence_diagram(req)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
