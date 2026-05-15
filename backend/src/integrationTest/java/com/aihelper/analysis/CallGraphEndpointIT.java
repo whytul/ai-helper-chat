@@ -23,7 +23,7 @@ class CallGraphEndpointIT {
 
   @Autowired private TestRestTemplate rest;
 
-  private static final String SOURCE =
+  private static final String SINGLE_SOURCE =
       """
       package com.foo;
       class A {
@@ -32,13 +32,38 @@ class CallGraphEndpointIT {
       }
       """;
 
+  // multi-file resolve 검증용 — UserService.createUser → UserRepository.save (cross-file).
+  private static final String USER_SERVICE =
+      """
+      package com.example.user;
+      public class UserService {
+          private final UserRepository repo;
+          public UserService(UserRepository repo) { this.repo = repo; }
+          public User createUser(User u) { return repo.save(u); }
+      }
+      """;
+
+  private static final String USER_REPOSITORY =
+      """
+      package com.example.user;
+      public interface UserRepository {
+          User save(User user);
+      }
+      """;
+
+  private static final String USER_ENTITY =
+      """
+      package com.example.user;
+      public class User {}
+      """;
+
   @Test
   void postPersistsAndGetsRoundTripCorrectly() {
     HttpHeaders headers = new HttpHeaders();
     headers.setContentType(MediaType.APPLICATION_JSON);
     headers.add("X-User-Id", "alice");
 
-    var postBody = "{\"source\":" + jsonEscape(SOURCE) + "}";
+    var postBody = "{\"sources\":[" + jsonEscape(SINGLE_SOURCE) + "]}";
     ResponseEntity<CallGraphAnalysis> postResp =
         rest.exchange(
             "/api/analyze/call-graph",
@@ -88,6 +113,59 @@ class CallGraphEndpointIT {
             .getBody();
     assertThat(callees).hasSize(1);
     assertThat(callees.get(0).calleeFqId()).isEqualTo("com.foo.A.callee");
+  }
+
+  /**
+   * W4 부채 #13 (D3-c) closed 회귀 — UserService.createUser 안의 {@code repo.save(u)} 가 별 파일
+   * UserRepository stub 으로 resolve 되어 fqId 가 정확히 박히는지 검증. 기존 single-file 시엔 unresolved (`?.save`)
+   * 떨어졌음.
+   */
+  @Test
+  void multiFileSourceSetResolvesCrossFileCall() {
+    HttpHeaders headers = new HttpHeaders();
+    headers.setContentType(MediaType.APPLICATION_JSON);
+
+    var postBody =
+        "{\"sources\":["
+            + jsonEscape(USER_SERVICE)
+            + ","
+            + jsonEscape(USER_REPOSITORY)
+            + ","
+            + jsonEscape(USER_ENTITY)
+            + "]}";
+    ResponseEntity<CallGraphAnalysis> postResp =
+        rest.exchange(
+            "/api/analyze/call-graph",
+            HttpMethod.POST,
+            new HttpEntity<>(postBody, headers),
+            CallGraphAnalysis.class);
+    assertThat(postResp.getStatusCode().is2xxSuccessful()).isTrue();
+    var body = postResp.getBody();
+    assertThat(body).isNotNull();
+
+    var saveEdge =
+        body.edges().stream()
+            .filter(e -> e.callerFqId().equals("com.example.user.UserService.createUser"))
+            .findFirst()
+            .orElseThrow();
+    assertThat(saveEdge.calleeFqId()).isEqualTo("com.example.user.UserRepository.save");
+    assertThat(saveEdge.resolved()).isTrue();
+
+    // 영속화된 edge 도 /callees 로 조회 가능 — chain traversal 의 토대.
+    var callees =
+        rest.exchange(
+                "/api/analyze/callees/com.example.user.UserService.createUser",
+                HttpMethod.GET,
+                null,
+                new ParameterizedTypeReference<java.util.List<CallEdgeView>>() {})
+            .getBody();
+    assertThat(callees).isNotNull();
+    assertThat(callees)
+        .anyMatch(
+            v ->
+                v.callerFqId().equals("com.example.user.UserService.createUser")
+                    && v.calleeFqId().equals("com.example.user.UserRepository.save")
+                    && v.resolved());
   }
 
   @Test
