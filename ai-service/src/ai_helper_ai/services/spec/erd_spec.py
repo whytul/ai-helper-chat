@@ -32,7 +32,7 @@ from ai_helper_ai.schemas.erd import (
 
 logger = logging.getLogger(__name__)
 
-_LLM_TIMEOUT_S = 30.0
+_LLM_TIMEOUT_S = 120.0
 _MAX_DESCRIPTION_LEN = 30  # relationship description (Mermaid label 안전선)
 _MAX_ENTITY_DESC_LEN = 80
 

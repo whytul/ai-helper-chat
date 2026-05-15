@@ -55,7 +55,7 @@ _MERMAID_KEYWORDS = (
 )
 
 _LABEL_MAX_LEN = 30  # description 화이트리스트 정신 (W8/W9 일관)
-_LLM_TIMEOUT_S = 30.0
+_LLM_TIMEOUT_S = 120.0
 _LABEL_FALLBACK_TRIGGER = 0.2  # D59 — ≥ 20% 시 num_ctx hotfix 권고
 
 # fqId → participant 슬러그 (Mermaid 참여자 식별자) — 캐피털/숫자/언더스코어만.

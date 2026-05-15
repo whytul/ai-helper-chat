@@ -34,7 +34,7 @@ from ai_helper_ai.services.spec import erd_spec
 
 logger = logging.getLogger(__name__)
 
-_LLM_TIMEOUT_S = 30.0
+_LLM_TIMEOUT_S = 120.0
 _MAX_COLUMN_DESC_LEN = 50
 _MAX_TABLE_DESC_LEN = 80
 

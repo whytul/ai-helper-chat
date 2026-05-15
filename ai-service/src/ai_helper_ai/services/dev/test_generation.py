@@ -34,7 +34,7 @@ from ai_helper_ai.schemas.test_generation import (
 
 logger = logging.getLogger(__name__)
 
-_LLM_TIMEOUT_S = 60.0  # Java code 생성 — W11/W12 description 보다 큼
+_LLM_TIMEOUT_S = 120.0  # Java code 생성 — W11/W12 description 보다 큼
 _RETRY_MAX = 1  # D70 parse fail 시 retry
 
 # 정규식 — Java source 의 method signature / annotation 추출.

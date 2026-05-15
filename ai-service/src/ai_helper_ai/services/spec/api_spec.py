@@ -33,7 +33,7 @@ from ai_helper_ai.schemas.spec import (
 logger = logging.getLogger(__name__)
 
 # LLM 보강 timeout — controller 별. 30s 면 운영 합리선(LLM 다운 시 차단).
-_LLM_TIMEOUT_S = 30.0
+_LLM_TIMEOUT_S = 120.0
 
 
 # ===== Backend 호출 =====

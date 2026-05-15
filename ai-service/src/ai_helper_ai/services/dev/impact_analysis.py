@@ -39,7 +39,7 @@ from ai_helper_ai.services.agent.tools import chunk_id_to_function_id
 
 logger = logging.getLogger(__name__)
 
-_LLM_TIMEOUT_S = 30.0
+_LLM_TIMEOUT_S = 120.0
 _RATIONALE_MAX_LEN = 80
 _RISK_FALLBACK_TRIGGER = 0.2
 _VALID_RISK_LEVELS = {"high", "medium", "low"}
