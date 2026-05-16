@@ -11,9 +11,7 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-
 from tests.eval.phase7 import measure_accuracy, measure_runtime, thresholds
-
 
 # ===== thresholds =====
 

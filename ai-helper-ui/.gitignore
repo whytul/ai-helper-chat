@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# local dev artifacts — ad-hoc playwright screenshot scripts
+snap*.mjs
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

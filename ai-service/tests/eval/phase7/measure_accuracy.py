@@ -147,9 +147,7 @@ def crud_accuracy(
 # ===== Threshold 매칭 =====
 
 
-def evaluate_metric(
-    metric_name: str, measured_value: float, threshold_min: float
-) -> MetricResult:
+def evaluate_metric(metric_name: str, measured_value: float, threshold_min: float) -> MetricResult:
     """단일 metric 측정값 → threshold 매칭."""
     return MetricResult(
         metric_name=metric_name,
