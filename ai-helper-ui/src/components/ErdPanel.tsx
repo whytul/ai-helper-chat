@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { AlertCircle, Loader2, Network, Play } from "lucide-react";
 import { generateErd } from "../lib/api";
 import type { SpecErdResponse } from "../lib/types";
 import { Markdown } from "./Markdown";
@@ -56,63 +57,123 @@ export function ErdPanel() {
   };
 
   return (
-    <div className="p-6 h-full overflow-y-auto">
-      <h2 className="text-xl font-semibold mb-4">ERD — JPA → Mermaid</h2>
+    <div className="h-full overflow-y-auto bg-gradient-to-br from-slate-50 to-zinc-50">
+      <div className="max-w-5xl mx-auto px-8 py-8">
+        {/* Header */}
+        <div className="mb-6">
+          <h2 className="text-2xl font-semibold tracking-tight text-zinc-900">
+            ERD
+          </h2>
+          <p className="text-sm text-zinc-500 mt-1">
+            JPA Entity → Mermaid erDiagram · Crow's foot · bidirectional dedup
+          </p>
+        </div>
 
-      <form onSubmit={handleSubmit} className="mb-6 space-y-3">
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Java sources (구분자{" "}
-            <code className="text-xs bg-gray-100 px-1">---</code>{" "}
-            로 multi-file)
+        {/* Form */}
+        <form
+          onSubmit={handleSubmit}
+          className="mb-6 bg-white rounded-xl border border-zinc-200/70 shadow-card p-5"
+        >
+          <label className="block text-xs font-medium text-zinc-700 mb-1.5">
+            Java sources
+            <span className="ml-2 font-normal text-zinc-400">
+              multi-file 시{" "}
+              <code className="text-[10px] bg-zinc-100 text-brand-700 px-1 py-0.5 rounded">
+                ---
+              </code>{" "}
+              로 구분
+            </span>
           </label>
           <textarea
             value={source}
             onChange={(e) => setSource(e.target.value)}
             rows={14}
-            className="mt-1 w-full px-3 py-2 border border-gray-300 rounded font-mono text-xs"
+            className="w-full px-3 py-2.5 text-xs font-mono bg-zinc-50 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition resize-none"
             disabled={running}
           />
-        </div>
-        <div className="flex gap-2">
-          <button
-            type="submit"
-            disabled={running}
-            className="px-4 py-2 bg-blue-600 text-white rounded disabled:bg-gray-300"
-          >
-            {running ? "Generating..." : "Generate ERD"}
-          </button>
-          {elapsed !== null && (
-            <span className="self-center text-xs text-gray-500">
-              elapsed {(elapsed / 1000).toFixed(2)}s
-            </span>
-          )}
-        </div>
-      </form>
-
-      {error && (
-        <div className="mb-4 border border-red-300 bg-red-50 p-3 rounded text-sm">
-          <div className="text-red-700 font-semibold">Error</div>
-          <pre className="text-xs text-red-900 mt-1 whitespace-pre-wrap">
-            {error}
-          </pre>
-        </div>
-      )}
-
-      {result && (
-        <>
-          <div className="mb-4 text-xs text-gray-500 flex gap-4">
-            <span>llm_calls: {result.generation_metadata.llm_calls}</span>
-            <span>backend_calls: {result.generation_metadata.backend_calls}</span>
-            {result.generation_metadata.llm_fallback_used && (
-              <span className="text-amber-600">⚠ llm_fallback_used</span>
-            )}
+          <div className="flex items-center justify-between mt-4">
+            <div className="text-xs text-zinc-500">
+              {elapsed !== null && (
+                <span className="inline-flex items-center gap-1.5 px-2 py-1 bg-zinc-100 rounded-full font-mono">
+                  elapsed {(elapsed / 1000).toFixed(2)}s
+                </span>
+              )}
+            </div>
+            <button
+              type="submit"
+              disabled={running}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-brand-600 hover:bg-brand-700 disabled:bg-zinc-300 disabled:cursor-not-allowed rounded-lg shadow-sm transition"
+            >
+              {running ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" />
+                  Generating
+                </>
+              ) : (
+                <>
+                  <Play size={16} />
+                  Generate ERD
+                </>
+              )}
+            </button>
           </div>
-          <div className="border border-gray-200 rounded p-4 bg-white">
-            <Markdown source={result.markdown} />
+        </form>
+
+        {/* Error */}
+        {error && (
+          <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4 animate-fade-in">
+            <div className="flex items-start gap-2.5">
+              <AlertCircle size={18} className="text-rose-600 mt-0.5" />
+              <div className="flex-1">
+                <div className="text-sm font-semibold text-rose-900">Error</div>
+                <pre className="text-xs text-rose-800 mt-1 whitespace-pre-wrap font-mono">
+                  {error}
+                </pre>
+              </div>
+            </div>
           </div>
-        </>
-      )}
+        )}
+
+        {/* Result */}
+        {result && (
+          <>
+            {/* Meta chips */}
+            <div className="mb-4 flex flex-wrap gap-2 text-[11px] animate-fade-in">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-zinc-200 text-zinc-600">
+                <span className="font-mono text-zinc-500">llm_calls</span>
+                <span className="font-mono font-medium">
+                  {result.generation_metadata.llm_calls}
+                </span>
+              </span>
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-zinc-200 text-zinc-600">
+                <span className="font-mono text-zinc-500">backend_calls</span>
+                <span className="font-mono font-medium">
+                  {result.generation_metadata.backend_calls}
+                </span>
+              </span>
+              {result.generation_metadata.llm_fallback_used && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700">
+                  <AlertCircle size={11} />
+                  llm_fallback_used
+                </span>
+              )}
+            </div>
+
+            {/* Markdown + Mermaid */}
+            <div className="bg-white rounded-xl border border-zinc-200/70 shadow-card overflow-hidden animate-fade-in">
+              <div className="px-5 py-3 border-b border-zinc-100 flex items-center gap-2">
+                <Network size={14} className="text-brand-600" />
+                <span className="text-sm font-semibold text-zinc-800">
+                  Generated ERD
+                </span>
+              </div>
+              <div className="px-5 py-4">
+                <Markdown source={result.markdown} />
+              </div>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }

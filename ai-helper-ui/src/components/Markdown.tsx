@@ -7,11 +7,11 @@ interface MarkdownProps {
 
 /**
  * markdown render — `mermaid` 코드 블록은 Mermaid.tsx 가 SVG 로 렌더.
- * 다른 코드 블록은 기본 <pre><code> (syntax highlight 는 Phase 2).
+ * `.markdown-body` 스타일은 index.css 에서 정의 (모던 typography + 코드 highlight).
  */
 export function Markdown({ source }: MarkdownProps) {
   return (
-    <div className="prose prose-sm max-w-none">
+    <div className="markdown-body">
       <ReactMarkdown
         components={{
           code({ className, children, ...props }) {
