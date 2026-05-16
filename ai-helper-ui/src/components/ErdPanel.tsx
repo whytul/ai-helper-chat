@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { AlertCircle, Loader2, Network, Play } from "lucide-react";
+import { AlertCircle, Info, Loader2, Network, Play } from "lucide-react";
 import { generateErd } from "../lib/api";
 import type { SpecErdResponse } from "../lib/types";
 import { Markdown } from "./Markdown";
@@ -67,6 +67,16 @@ export function ErdPanel() {
           <p className="text-sm text-zinc-500 mt-1">
             JPA Entity → Mermaid erDiagram · Crow's foot · bidirectional dedup
           </p>
+        </div>
+
+        {/* MVP scope 안내 — 사용자 가치 검증 단계 헷갈림 방지. MyBatis ERD 는 Phase 2 별 매듭(DDL/resultMap/JOIN). */}
+        <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          <Info size={14} className="mt-0.5 shrink-0" />
+          <div>
+            <strong className="font-semibold">MVP 안내</strong> — 현재 ERD 는{" "}
+            <code className="font-mono text-[11px] bg-white/60 px-1 rounded">@Entity</code>{" "}
+            (JPA) 만 지원합니다. MyBatis (DDL/resultMap/JOIN 기반) ERD 는 Phase 2 매듭에서 추가 예정.
+          </div>
         </div>
 
         {/* Form */}
