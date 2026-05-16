@@ -16,11 +16,15 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import re
+from collections.abc import AsyncIterator
 
+from ai_helper_ai.config import settings
 from ai_helper_ai.embedding.bge_m3 import count_tokens_batch
+from ai_helper_ai.llm.client import get_client
 from ai_helper_ai.schemas.ask import AskRequest, AskResponse, Citation
 from ai_helper_ai.schemas.chat import ChatMessage, ChatRequest
 from ai_helper_ai.schemas.search import SearchRequest
@@ -183,3 +187,145 @@ async def ask(req: AskRequest) -> AskResponse:
         truncated=truncated,
         hallucinated_citations=hallucinated,
     )
+
+
+# ===== D11 SSE streaming variant =====
+
+
+async def stream_ask(req: AskRequest) -> AsyncIterator[dict]:
+    """SSE generator — D11/D102 event 형식 (metadata/citations/token/done/error).
+
+    sse-starlette EventSourceResponse 가 dict {"event": ..., "data": ...} 받아
+    text/event-stream 형식으로 자동 변환 + ping=10s keepalive.
+
+    흐름 (D107 옵션 A — search 동기 + LLM streaming):
+    1. metadata event (endpoint/model/collection)
+    2. search 동기 → citations event (chunks_in_context 포함)
+    3. 빈 검색이면 고정 응답 token event + done (LLM 호출 회피)
+    4. LLM stream=True → 각 token 마다 token event
+    5. 답변 본문 누적 + 환각 검증 → done event (generation_metadata)
+    6. LLM 실패 시 error event (partial_response 동반)
+    """
+    yield {
+        "event": "metadata",
+        "data": json.dumps(
+            {
+                "endpoint": "ask",
+                "model": settings.llm_model,
+                "collection": req.collection,
+            }
+        ),
+    }
+
+    # 1) 검색 (동기)
+    search_res = await search_service.search(
+        SearchRequest(
+            collection=req.collection,
+            query=req.query,
+            top_k=req.top_k,
+            rerank=req.rerank,
+            filter=req.filter,
+        )
+    )
+    citations = [
+        Citation(
+            id=hit.id,
+            text=hit.text,
+            score=hit.score,
+            retrieval_score=hit.retrieval_score,
+            payload=hit.payload,
+        )
+        for hit in search_res.hits
+    ]
+
+    # 2) 빈 검색 — citations + 고정 token + done
+    if not citations:
+        yield {
+            "event": "citations",
+            "data": json.dumps({"citations": [], "chunks_in_context": []}),
+        }
+        yield {"event": "token", "data": json.dumps({"text": _NO_CHUNKS_ANSWER})}
+        yield {
+            "event": "done",
+            "data": json.dumps(
+                {
+                    "generation_metadata": {
+                        "llm_calls": 0,
+                        "no_chunks": True,
+                        "hallucinated_citations": [],
+                    }
+                }
+            ),
+        }
+        return
+
+    # 3) 토큰 budget prefix slice
+    chunks_in_context, context_tokens, truncated = _truncate_by_token_budget(
+        citations, ASK_CONTEXT_TOKEN_BUDGET
+    )
+
+    # 4) citations event (chunks_in_context 포함)
+    yield {
+        "event": "citations",
+        "data": json.dumps(
+            {
+                "citations": [c.model_dump() for c in citations],
+                "chunks_in_context": [c.id for c in chunks_in_context],
+                "context_token_count": context_tokens,
+                "truncated": truncated,
+            }
+        ),
+    }
+
+    # 5) LLM streaming
+    client = get_client()
+    answer_buf: list[str] = []
+    try:
+        stream = await client.chat.completions.create(
+            model=settings.llm_model,
+            messages=[
+                {"role": "system", "content": get_system_prompt()},
+                {
+                    "role": "user",
+                    "content": _build_user_message(req.query, chunks_in_context),
+                },
+            ],
+            temperature=0.2,
+            stream=True,
+            timeout=settings.llm_timeout_s,
+        )
+        async for chunk in stream:
+            token = chunk.choices[0].delta.content or ""
+            if token:
+                answer_buf.append(token)
+                yield {"event": "token", "data": json.dumps({"text": token})}
+    except Exception as e:
+        logger.warning("stream_ask: LLM streaming error: %s", e)
+        yield {
+            "event": "error",
+            "data": json.dumps(
+                {
+                    "code": type(e).__name__,
+                    "message": str(e)[:200],
+                    "partial_response": "".join(answer_buf),
+                }
+            ),
+        }
+        return
+
+    # 6) 환각 검증 + done
+    full_answer = "".join(answer_buf)
+    hallucinated = _validate_citations(full_answer, len(chunks_in_context))
+    yield {
+        "event": "done",
+        "data": json.dumps(
+            {
+                "generation_metadata": {
+                    "llm_calls": 1,
+                    "hallucinated_citations": hallucinated,
+                    "context_token_count": context_tokens,
+                    "truncated": truncated,
+                }
+            }
+        ),
+    }

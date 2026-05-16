@@ -34,7 +34,6 @@ from ai_helper_ai.services.spec import erd_spec
 
 logger = logging.getLogger(__name__)
 
-_LLM_TIMEOUT_S = 30.0
 _MAX_COLUMN_DESC_LEN = 50
 _MAX_TABLE_DESC_LEN = 80
 
@@ -94,8 +93,9 @@ async def _enhance_table(entity: EntitySpec) -> tuple[TableSpec, str | None]:
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0.1,
                 response_format={"type": "json_object"},
+                max_tokens=500,  # W17 D99
             ),
-            timeout=_LLM_TIMEOUT_S,
+            timeout=settings.llm_timeout_s,
         )
     except TimeoutError:
         return _to_table_spec(entity, ""), "timeout"

@@ -33,7 +33,6 @@ from ai_helper_ai.schemas.spec import (
 logger = logging.getLogger(__name__)
 
 # LLM 보강 timeout — controller 별. 30s 면 운영 합리선(LLM 다운 시 차단).
-_LLM_TIMEOUT_S = 30.0
 
 
 # ===== Backend 호출 =====
@@ -124,8 +123,9 @@ async def _enhance_controller(
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0.1,  # 산출물이라 결정적.
                 response_format={"type": "json_object"},
+                max_tokens=300,  # W17 D99
             ),
-            timeout=_LLM_TIMEOUT_S,
+            timeout=settings.llm_timeout_s,
         )
     except TimeoutError:
         logger.warning("api_spec: LLM timeout for %s", controller.typeFqn)

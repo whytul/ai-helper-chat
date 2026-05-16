@@ -55,7 +55,6 @@ _MERMAID_KEYWORDS = (
 )
 
 _LABEL_MAX_LEN = 30  # description 화이트리스트 정신 (W8/W9 일관)
-_LLM_TIMEOUT_S = 30.0
 _LABEL_FALLBACK_TRIGGER = 0.2  # D59 — ≥ 20% 시 num_ctx hotfix 권고
 
 # fqId → participant 슬러그 (Mermaid 참여자 식별자) — 캐피털/숫자/언더스코어만.
@@ -191,7 +190,8 @@ async def _call_llm_labels(chain: list[ChainEdge]) -> tuple[list[dict[str, Any]]
                 {"role": "user", "content": prompt},
             ],
             temperature=0,  # 결정성 보강 (W11 일관)
-            timeout=_LLM_TIMEOUT_S,
+            timeout=settings.llm_timeout_s,
+            max_tokens=300,  # W17 D99
         )
     except Exception as e:
         logger.warning("sequence_spec: LLM label call failed: %s", e)

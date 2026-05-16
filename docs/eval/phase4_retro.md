@@ -109,3 +109,38 @@ Phase 4 의 W8/W9/W10 패턴은 *그대로 적용 어려움*. W11 의 D43 (agent
 3. **LLM 보강 스코프 화이트리스트** — description / purpose 만, 비즈니스 룰·use case 미포함
 4. **Markdown 산출물 단위** — 통합 1개 + anchor ToC (W8/W9/W10 일관)
 5. **GenerationMetadata 노출** — 추적성·운영 모니터링 결정적
+
+## 5. Phase 4/5/6 산출물 endpoint 회고 — "절반 완료" 인지 (2026-05-17 추가)
+
+W16 UI MVP 1+2차 사용자 가치 검증 단계에서 본질적 gap 발견. 사용자 컨펌: *"이 프로젝트는 산출물 양식에 맞춘 산출물 파일을 뽑아내는거다. 그게 고려된거라 보이나?"* — 솔직 평가 = **NO**.
+
+Phase 4~6 의 8 endpoint (W8 API명세 / W9 ERD / W10 테이블 / W11 CRUD / W12 시퀀스 / W13 컴포넌트 / W14 단위 테스트 / W15 영향 분석) 모두 **백엔드 산출물 *생성 기능*** 만 검증된 상태. **산출물 *platform***(export/template/version/검수 UX/메타데이터/묶음 출력) 은 미커버.
+
+| 차원 | Phase 4~6 완료 | 미커버 (산출물 platform) |
+|---|---|---|
+| 생성 (Markdown 합성) | ✅ 8 endpoint | — |
+| LLM 보강 정확도 | ✅ validate_llm_output | — |
+| 추적성 메타 | ✅ GenerationMetadata | — |
+| **Export 파일** | ❌ | Markdown raw 만 — .docx/.xlsx/.pdf/.hwp 없음 |
+| **표준 양식** | ❌ | 회사·프로젝트 표준 표/머리말/페이지/표지 |
+| **메타데이터** | ❌ | 프로젝트명/작성자/작성일/버전/검수자/승인자 |
+| **묶음 출력** | ❌ | 8 산출물 일괄 archive (.zip / 통합 .docx) |
+| **버전 관리** | ❌ | D86 미구현 |
+| **검수 UX** | ❌ | confidence chip / LLM fallback 경고 미노출 |
+
+→ **산출물 endpoint = 50% 완료 (생성 ✅, platform ❌)**. 진정한 운영 진입은 platform 흐름까지 박혀야.
+
+**다음 매듭** = `docs/eval/W16_ui_platform_design.md` (별 design 문서). UI MVP 측정값 (TTFB 35ms / TTFC 553ms / TTFT 17.8s) 이 platform 설계 input 으로 활용. 8 endpoint 별 view + Export(docx/xlsx) + 양식 템플릿 주입 + 메타데이터 + 묶음 + 검수 UX (D86 버전 관리 묶임).
+
+## 6. 본질 누락 재발 방지 — design 문서 self-check § (2026-05-17 추가)
+
+W16 UI MVP 의 본질 누락 (기술 스택 입증에 집중 → 산출물 platform 미커버) 재발 방지. **`W16_ui_platform_design.md` 부터** 적용, 향후 모든 design 문서에 self-check § 박을 것.
+
+**Self-check 질문** (design 문서 § 0 또는 § 1 직후 박음):
+
+1. **본질 axis** — 이 매듭이 프로젝트 본질 (SI 산출물 platform) 의 어느 axis 를 다루나? (*생성 / Export / 양식 / 메타 / 묶음 / 버전 / 검수 / 운영 / 보안*)
+2. **미커버 axis 명시** — 다루지 *않는* axis 는 명시했나? (다른 매듭 부채로 기록)
+3. **사용자 가치 단계** — 산출물 *파일* 생성·검수·관리 경로 어느 단계? (*백엔드 endpoint / 화면 view / Export 파일 / 검수 UI / 승인 흐름*)
+4. **기술 데모 매듭 명시** — 본질에서 멀어진 *기술 데모* 매듭이면 그것을 명시했나?
+
+**근거**: 본질 누락은 회고 시점이 아니라 *설계 시점에* 차단해야 매듭 비용 최소. 사용자 가치 검증 단계에서 발견 (2026-05-17) → 재발 방지 rule 화.

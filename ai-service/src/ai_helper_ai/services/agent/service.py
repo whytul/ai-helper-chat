@@ -9,14 +9,34 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import re
+import time
+from collections.abc import AsyncIterator
 
-from ai_helper_ai.schemas.agent import AgentRequest, AgentResponse, ToolCallTrace
+from ai_helper_ai.config import settings
+from ai_helper_ai.llm.client import get_client
+from ai_helper_ai.schemas.agent import (
+    AgentRequest,
+    AgentResponse,
+    AgentStoppedReason,
+    ToolCallTrace,
+)
 from ai_helper_ai.schemas.ask import Citation
-from ai_helper_ai.services.agent.loop import run_agent_loop
-from ai_helper_ai.services.agent.tools import GetCallChainTool, SearchCodeTool
+from ai_helper_ai.services.agent.loop import (
+    AGENT_CONTEXT_TOKEN_BUDGET,
+    _messages_token_count,
+    run_agent_loop,
+)
+from ai_helper_ai.services.agent.tools import (
+    GetCallChainTool,
+    SearchCodeTool,
+    Tool,
+    ToolResult,
+    to_openai_spec,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -117,4 +137,355 @@ async def run(req: AgentRequest) -> AgentResponse:
         tool_calls=result.traces,
         iterations=result.iterations,
         stopped_reason=result.stopped_reason,
+    )
+
+
+# ===== D11 2차 SSE streaming variant (D110~D113) =====
+
+_INVALID_TOOL_RETRY = 1  # loop.py 와 일관
+_REASONING_SUMMARY_CHARS = 200
+
+
+def _now_ms() -> int:
+    return int(time.perf_counter() * 1000)
+
+
+def _event(name: str, data: dict) -> dict:
+    """sse-starlette 의 dict 형식."""
+    return {"event": name, "data": json.dumps(data, ensure_ascii=False)}
+
+
+async def stream_agent(req: AgentRequest) -> AsyncIterator[dict]:
+    """D11 2차 SSE generator — agent loop 의 각 iteration/tool event yield.
+
+    D110 (B) — loop.py 변경 X. 직접 loop 구현 + event yield (non-stream LLM).
+    D112 1차 — 모든 LLM call non-stream. 마지막 iteration 의 자연어 답변을 1 token event
+    로 한꺼번에 yield. token streaming 정밀화는 Phase 2 부채 (tool_calls partial 누적
+    처리 복잡).
+
+    Event 흐름 (D111):
+      metadata → (iteration_change → tool_call → tool_result)×N → citations → token → done
+      실패 시 error event + 부분 traces 동반.
+    """
+    yield _event(
+        "metadata",
+        {
+            "endpoint": "agent",
+            "model": settings.llm_model,
+            "max_iterations": req.max_iterations,
+            "collection": req.collection,
+        },
+    )
+
+    search_tool = SearchCodeTool(collection=req.collection, filter=req.filter)
+    chain_tool = GetCallChainTool()
+    tools: list[Tool] = [search_tool, chain_tool]
+    tools_spec = [to_openai_spec(t) for t in tools]
+    tools_by_name = {t.name: t for t in tools}
+
+    client = get_client()
+    model_id = settings.llm_model
+    messages: list[dict] = [
+        {"role": "system", "content": get_system_prompt()},
+        {"role": "user", "content": req.query},
+    ]
+    traces: list[ToolCallTrace] = []
+    invalid_call_attempts = 0
+    stopped_reason: AgentStoppedReason | None = None
+    final_answer = ""
+
+    for iteration in range(1, req.max_iterations + 1):
+        yield _event("iteration_change", {"iteration": iteration})
+
+        token_count = _messages_token_count(messages)
+        if token_count > AGENT_CONTEXT_TOKEN_BUDGET:
+            stopped_reason = AgentStoppedReason.token_budget
+            final_answer = "(컨텍스트 한계 도달 — 부분 결과로 답변 불가)"
+            break
+
+        try:
+            completion = await client.chat.completions.create(
+                model=model_id,
+                messages=messages,
+                tools=tools_spec,
+                tool_choice="auto",
+                temperature=0.2,
+                timeout=settings.llm_timeout_s,
+            )
+        except Exception as exc:
+            yield _event(
+                "error",
+                {
+                    "code": type(exc).__name__,
+                    "message": str(exc)[:200],
+                    "partial_traces": len(traces),
+                },
+            )
+            return
+
+        choice = completion.choices[0]
+        msg = choice.message
+        reasoning_full = getattr(msg, "reasoning", None) or ""
+        tool_calls = msg.tool_calls or []
+
+        # 자연어 답변 (tool_calls 없음) — completed
+        if not tool_calls:
+            final_answer = msg.content or ""
+            stopped_reason = AgentStoppedReason.completed
+            break
+
+        # assistant 의 tool_calls 메시지 박음
+        messages.append(
+            {
+                "role": "assistant",
+                "content": msg.content or "",
+                "tool_calls": [
+                    {
+                        "id": tc.id,
+                        "type": "function",
+                        "function": {
+                            "name": tc.function.name,
+                            "arguments": tc.function.arguments,
+                        },
+                    }
+                    for tc in tool_calls
+                ],
+            }
+        )
+
+        # 각 tool_call 처리 + event yield
+        for tc in tool_calls:
+            tool_name = tc.function.name
+            raw_args = tc.function.arguments or "{}"
+            t0 = _now_ms()
+            reasoning_summary = (
+                reasoning_full[:_REASONING_SUMMARY_CHARS] if req.include_reasoning else None
+            )
+
+            # argument JSON parse
+            try:
+                arguments = json.loads(raw_args)
+            except json.JSONDecodeError as exc:
+                err = f"arguments JSON parse failed: {exc}"
+                trace = ToolCallTrace(
+                    iteration=iteration,
+                    tool_name=tool_name,
+                    arguments={"__raw": raw_args},
+                    result_summary=f"ERROR: {err}",
+                    result_size=0,
+                    duration_ms=_now_ms() - t0,
+                    error=err,
+                    reasoning_summary=reasoning_summary,
+                )
+                traces.append(trace)
+                yield _event(
+                    "tool_result",
+                    {
+                        "iteration": iteration,
+                        "tool": tool_name,
+                        "error": err,
+                        "duration_ms": trace.duration_ms,
+                    },
+                )
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": tc.id,
+                        "content": f"ERROR: {err}. Please retry with valid JSON.",
+                    }
+                )
+                invalid_call_attempts += 1
+                if invalid_call_attempts > _INVALID_TOOL_RETRY:
+                    stopped_reason = AgentStoppedReason.invalid_tool_call
+                    final_answer = "(LLM 이 tool argument JSON 을 반복 깨짐)"
+                    break
+                continue
+
+            # tool_call event yield (arguments resolved)
+            yield _event(
+                "tool_call",
+                {
+                    "iteration": iteration,
+                    "tool": tool_name,
+                    "arguments": arguments,
+                    "reasoning_summary": reasoning_summary,
+                },
+            )
+
+            tool = tools_by_name.get(tool_name)
+            if tool is None:
+                err = f"tool {tool_name!r} does not exist"
+                trace = ToolCallTrace(
+                    iteration=iteration,
+                    tool_name=tool_name,
+                    arguments=arguments,
+                    result_summary=f"ERROR: {err}",
+                    result_size=0,
+                    duration_ms=_now_ms() - t0,
+                    error=err,
+                    reasoning_summary=reasoning_summary,
+                )
+                traces.append(trace)
+                yield _event(
+                    "tool_result",
+                    {
+                        "iteration": iteration,
+                        "tool": tool_name,
+                        "error": err,
+                        "duration_ms": trace.duration_ms,
+                    },
+                )
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": tc.id,
+                        "content": (
+                            f"ERROR: {err}. Available tools: {', '.join(tools_by_name.keys())}."
+                        ),
+                    }
+                )
+                invalid_call_attempts += 1
+                if invalid_call_attempts > _INVALID_TOOL_RETRY:
+                    stopped_reason = AgentStoppedReason.invalid_tool_call
+                    final_answer = "(LLM 이 존재하지 않는 tool 을 반복 호출)"
+                    break
+                continue
+
+            # tool execute
+            try:
+                result: ToolResult = await tool.execute(arguments)
+            except ValueError as ve:
+                err = f"invalid arguments: {ve}"
+                trace = ToolCallTrace(
+                    iteration=iteration,
+                    tool_name=tool_name,
+                    arguments=arguments,
+                    result_summary=f"ERROR: {err}",
+                    result_size=0,
+                    duration_ms=_now_ms() - t0,
+                    error=err,
+                    reasoning_summary=reasoning_summary,
+                )
+                traces.append(trace)
+                yield _event(
+                    "tool_result",
+                    {
+                        "iteration": iteration,
+                        "tool": tool_name,
+                        "error": err,
+                        "duration_ms": trace.duration_ms,
+                    },
+                )
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": tc.id,
+                        "content": f"ERROR: {err}. Please retry with correct arguments.",
+                    }
+                )
+                invalid_call_attempts += 1
+                if invalid_call_attempts > _INVALID_TOOL_RETRY:
+                    stopped_reason = AgentStoppedReason.invalid_tool_call
+                    final_answer = "(LLM tool argument 정정 실패)"
+                    break
+                continue
+            except Exception as exc:
+                err = f"{type(exc).__name__}: {exc}"
+                trace = ToolCallTrace(
+                    iteration=iteration,
+                    tool_name=tool_name,
+                    arguments=arguments,
+                    result_summary=f"ERROR: {err}",
+                    result_size=0,
+                    duration_ms=_now_ms() - t0,
+                    error=err,
+                    reasoning_summary=reasoning_summary,
+                )
+                traces.append(trace)
+                yield _event(
+                    "tool_result",
+                    {
+                        "iteration": iteration,
+                        "tool": tool_name,
+                        "error": err,
+                        "duration_ms": trace.duration_ms,
+                    },
+                )
+                stopped_reason = AgentStoppedReason.tool_error
+                final_answer = f"(도구 호출 실패: {tool_name} — {err})"
+                break
+
+            # 성공
+            trace = ToolCallTrace(
+                iteration=iteration,
+                tool_name=tool_name,
+                arguments=arguments,
+                result_summary=result.summary,
+                result_size=result.size,
+                duration_ms=_now_ms() - t0,
+                error=None,
+                reasoning_summary=reasoning_summary,
+            )
+            traces.append(trace)
+            yield _event(
+                "tool_result",
+                {
+                    "iteration": iteration,
+                    "tool": tool_name,
+                    "result_size": result.size,
+                    "result_summary": result.summary,
+                    "duration_ms": trace.duration_ms,
+                },
+            )
+            messages.append(
+                {
+                    "role": "tool",
+                    "tool_call_id": tc.id,
+                    "content": result.summary,
+                }
+            )
+
+        # tool 처리 중 break (invalid/tool_error) — 외부 for 도 break
+        if stopped_reason is not None:
+            break
+    else:
+        # for 정상 종료 (max_iterations 도달, break 없이)
+        stopped_reason = AgentStoppedReason.max_iterations
+        final_answer = "(최대 iteration 도달 — 최종 답변 없음)"
+
+    # citations (W7 service.py 와 일관 — 빈 list, D113)
+    citations = _extract_citations_from_traces(traces)
+    chunks_in_context = [c.id for c in citations]
+    hallucinated = _validate_citations(final_answer, len(chunks_in_context))
+
+    yield _event(
+        "citations",
+        {
+            "citations": [c.model_dump() for c in citations],
+            "chunks_in_context": chunks_in_context,
+        },
+    )
+
+    # final answer — 1 token event (D112 1차, Phase 2: token streaming 정밀화)
+    if final_answer:
+        yield _event("token", {"text": final_answer})
+
+    yield _event(
+        "done",
+        {
+            "generation_metadata": {
+                "iterations": (
+                    traces[-1].iteration
+                    if traces
+                    else (
+                        req.max_iterations
+                        if stopped_reason == AgentStoppedReason.max_iterations
+                        else 1
+                    )
+                ),
+                "stopped_reason": stopped_reason.value if stopped_reason else "unknown",
+                "tool_call_count": len(traces),
+                "hallucinated_citations": hallucinated,
+            }
+        },
     )
