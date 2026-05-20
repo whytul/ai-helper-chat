@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>§ 3.4 메타 axis 4 — 포맷별 메타 표시 위치</title>
+<style>
+  :root {
+    --zinc-50: #fafafa;
+    --zinc-100: #f4f4f5;
+    --zinc-200: #e4e4e7;
+    --zinc-300: #d4d4d8;
+    --zinc-400: #a1a1aa;
+    --zinc-500: #71717a;
+    --zinc-600: #52525b;
+    --zinc-700: #3f3f46;
+    --zinc-800: #27272a;
+    --zinc-900: #18181b;
+    --violet-50: #f5f3ff;
+    --violet-100: #ede9fe;
+    --violet-200: #ddd6fe;
+    --violet-300: #c4b5fd;
+    --violet-500: #8b5cf6;
+    --violet-600: #7c3aed;
+    --violet-700: #6d28d9;
+    --green-100: #dcfce7;
+    --green-600: #16a34a;
+    --green-700: #15803d;
+    --red-100: #fee2e2;
+    --red-700: #b91c1c;
+    --amber-100: #fef3c7;
+    --amber-600: #d97706;
+    --amber-700: #b45309;
+    --blue-100: #dbeafe;
+    --blue-700: #1d4ed8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--zinc-50);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", "Helvetica Neue", sans-serif;
+    color: var(--zinc-900);
+    line-height: 1.5;
+  }
+  .container { max-width: 1500px; margin: 0 auto; padding: 32px 24px; }
+  h1 { font-size: 22px; margin: 0 0 4px; font-weight: 700; }
+  .subtitle { color: var(--zinc-500); font-size: 13px; margin: 0 0 8px; }
+  .legend {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    background: white;
+    border: 1px solid var(--zinc-200);
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+  .legend-dot.cover { background: var(--violet-300); }
+  .legend-dot.footer-meta { background: var(--amber-100); border: 1px solid var(--amber-600); }
+  .legend-dot.confidence { background: var(--green-100); border: 1px solid var(--green-600); }
+  .legend-dot.fallback { background: var(--red-100); border: 1px solid var(--red-700); }
+  .legend-dot.body { background: var(--zinc-100); border: 1px solid var(--zinc-300); }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+  }
+  .card {
+    background: white;
+    border: 1px solid var(--zinc-200);
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .card-header { display: flex; align-items: center; justify-content: space-between; }
+  .fmt-tag {
+    font-size: 11px;
+    font-weight: 700;
+    color: white;
+    letter-spacing: 0.5px;
+    padding: 3px 10px;
+    border-radius: 4px;
+  }
+  .fmt-tag.md { background: var(--zinc-700); }
+  .fmt-tag.docx { background: #2b579a; }
+  .fmt-tag.xlsx { background: #217346; }
+  .fmt-tag.ppt { background: #d24726; }
+  .fmt-summary { font-size: 12px; color: var(--zinc-500); margin: 6px 0 0; }
+  .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--zinc-500);
+    letter-spacing: 0.6px;
+    margin-bottom: 8px;
+  }
+  /* Format mocks */
+  .doc-stage {
+    background: var(--zinc-100);
+    border-radius: 8px;
+    padding: 16px;
+    min-height: 360px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  /* .md mock */
+  .md-page {
+    background: white;
+    border: 1px solid var(--zinc-200);
+    border-radius: 6px;
+    width: 360px;
+    padding: 16px 20px;
+    font-family: "JetBrains Mono", "SF Mono", Menlo, monospace;
+    font-size: 10px;
+    color: var(--zinc-700);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+  }
+  .md-frontmatter {
+    background: var(--violet-50);
+    border: 1px solid var(--violet-200);
+    padding: 8px 10px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+    white-space: pre-wrap;
+    line-height: 1.5;
+  }
+  .md-frontmatter .key { color: var(--violet-700); font-weight: 700; }
+  .md-frontmatter .val { color: var(--zinc-800); }
+  .md-frontmatter .dim { color: var(--zinc-400); }
+  .md-body {
+    color: var(--zinc-500);
+    line-height: 1.6;
+    margin: 8px 0;
+  }
+  .md-body h1, .md-body h2 { font-family: Inter, sans-serif; color: var(--zinc-900); margin: 8px 0 4px; }
+  .md-body h1 { font-size: 13px; font-weight: 700; }
+  .md-body h2 { font-size: 11px; font-weight: 600; }
+  .md-body .dim { color: var(--zinc-400); }
+  .md-footer-table {
+    background: var(--amber-100);
+    border: 1px solid var(--amber-600);
+    border-radius: 4px;
+    padding: 8px 10px;
+    margin-top: 12px;
+    font-family: Inter, sans-serif;
+  }
+  .md-footer-table .label { color: var(--amber-700); font-size: 9px; font-weight: 700; text-transform: uppercase; margin-bottom: 4px; }
+  .md-footer-table table { width: 100%; border-collapse: collapse; font-size: 9px; }
+  .md-footer-table td { padding: 2px 4px; }
+  .md-footer-table td:first-child { color: var(--zinc-500); width: 40%; }
+  .md-footer-table td:last-child { color: var(--zinc-900); font-weight: 500; }
+  .md-confidence-row { display: flex; gap: 4px; margin-top: 6px; }
+  .conf-chip { font-size: 8px; padding: 2px 6px; border-radius: 999px; font-weight: 600; }
+  .conf-chip.high { background: var(--green-100); color: var(--green-700); }
+  .conf-chip.medium { background: var(--amber-100); color: var(--amber-700); }
+  .conf-chip.low { background: var(--red-100); color: var(--red-700); }
+  .conf-chip.fb { background: var(--red-100); color: var(--red-700); }
+
+  /* .docx mock */
+  .docx-pages-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .docx-page {
+    background: white;
+    width: 200px;
+    height: 320px;
+    border: 1px solid var(--zinc-300);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    border-radius: 2px;
+    padding: 14px 14px 0;
+    font-family: "Times New Roman", serif;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+  .docx-page.cover {
+    background: linear-gradient(to bottom, var(--violet-50) 0%, white 50%);
+  }
+  .docx-page .pg-label {
+    position: absolute;
+    top: -22px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 9px;
+    color: var(--zinc-500);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-family: Inter, sans-serif;
+  }
+  .docx-cover-title {
+    text-align: center;
+    margin-top: 50px;
+    color: var(--violet-700);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .docx-cover-subtitle {
+    text-align: center;
+    color: var(--zinc-500);
+    font-size: 9px;
+    margin-top: 2px;
+    margin-bottom: 16px;
+  }
+  .docx-cover-meta {
+    margin-top: 30px;
+    border-top: 1px solid var(--violet-300);
+    padding-top: 10px;
+    font-family: Inter, sans-serif;
+  }
+  .docx-cover-meta .row { display: flex; gap: 6px; font-size: 9px; margin-bottom: 4px; }
+  .docx-cover-meta .row .k { color: var(--zinc-500); width: 50px; }
+  .docx-cover-meta .row .v { color: var(--zinc-900); font-weight: 600; }
+  .docx-cover-chips {
+    position: absolute;
+    bottom: 30px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 6px;
+    background: white;
+    border: 1px solid var(--green-600);
+    border-radius: 4px;
+  }
+  .docx-cover-chips .chips-label {
+    width: 100%;
+    text-align: center;
+    font-family: Inter, sans-serif;
+    font-size: 8px;
+    color: var(--zinc-500);
+    margin-bottom: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  .docx-content-body {
+    font-size: 8px;
+    color: var(--zinc-500);
+    line-height: 1.5;
+    flex: 1;
+  }
+  .docx-content-body h2 {
+    color: var(--zinc-900);
+    font-size: 10px;
+    margin: 4px 0 4px;
+  }
+  .docx-footer {
+    border-top: 1px solid var(--zinc-300);
+    margin-top: 8px;
+    padding: 4px 0;
+    display: flex;
+    justify-content: space-between;
+    font-family: Inter, sans-serif;
+    font-size: 7px;
+    color: var(--amber-700);
+    background: var(--amber-100);
+    margin-left: -14px;
+    margin-right: -14px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  /* .xlsx mock */
+  .xlsx-window {
+    background: white;
+    border: 1px solid var(--zinc-300);
+    border-radius: 4px;
+    width: 480px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    overflow: hidden;
+  }
+  .xlsx-toolbar {
+    background: var(--zinc-100);
+    height: 18px;
+    border-bottom: 1px solid var(--zinc-200);
+  }
+  .xlsx-formula-bar {
+    background: white;
+    height: 16px;
+    border-bottom: 1px solid var(--zinc-200);
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    font-size: 9px;
+    color: var(--zinc-500);
+    font-family: "JetBrains Mono", monospace;
+  }
+  .xlsx-sheet-area {
+    background: white;
+    min-height: 240px;
+    display: flex;
+    flex-direction: column;
+  }
+  .xlsx-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 30px 1fr 1fr;
+    grid-template-rows: 18px repeat(10, 22px);
+    font-size: 9px;
+    font-family: "JetBrains Mono", monospace;
+  }
+  .xlsx-cell {
+    border-right: 1px solid var(--zinc-200);
+    border-bottom: 1px solid var(--zinc-200);
+    padding: 2px 6px;
+    display: flex;
+    align-items: center;
+  }
+  .xlsx-cell.row-header {
+    background: var(--zinc-50);
+    color: var(--zinc-500);
+    justify-content: center;
+    font-weight: 600;
+  }
+  .xlsx-cell.col-header {
+    background: var(--zinc-50);
+    color: var(--zinc-500);
+    justify-content: center;
+    font-weight: 600;
+  }
+  .xlsx-cell.section-cover {
+    background: var(--violet-50);
+    color: var(--violet-700);
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 8px;
+    letter-spacing: 0.5px;
+  }
+  .xlsx-cell.section-footer {
+    background: var(--amber-100);
+    color: var(--amber-700);
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 8px;
+    letter-spacing: 0.5px;
+  }
+  .xlsx-cell.cover-key { background: var(--violet-50); color: var(--zinc-500); }
+  .xlsx-cell.cover-val { background: var(--violet-50); color: var(--zinc-900); font-weight: 600; }
+  .xlsx-cell.footer-key { background: var(--amber-100); color: var(--zinc-500); }
+  .xlsx-cell.footer-val { background: var(--amber-100); color: var(--zinc-900); font-weight: 600; }
+  .xlsx-tabs {
+    display: flex;
+    background: var(--zinc-100);
+    border-top: 1px solid var(--zinc-300);
+    height: 22px;
+    align-items: stretch;
+  }
+  .xlsx-tab {
+    padding: 0 12px;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    background: var(--zinc-100);
+    color: var(--zinc-500);
+    border-right: 1px solid var(--zinc-200);
+  }
+  .xlsx-tab.active {
+    background: white;
+    color: var(--violet-700);
+    font-weight: 600;
+    border-top: 2px solid var(--violet-600);
+    margin-top: -1px;
+  }
+
+  /* .ppt mock */
+  .ppt-slides-row {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .ppt-slides-strip {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+  }
+  .ppt-slide {
+    background: white;
+    width: 180px;
+    height: 110px;
+    border: 1px solid var(--zinc-300);
+    border-radius: 4px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    padding: 8px;
+    font-size: 8px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .ppt-slide.title-slide {
+    background: linear-gradient(135deg, var(--violet-50) 0%, white 100%);
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .ppt-slide .slide-num {
+    position: absolute;
+    top: -22px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 9px;
+    color: var(--zinc-500);
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .ppt-slide .ppt-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--violet-700);
+    margin-bottom: 4px;
+  }
+  .ppt-slide .ppt-subtitle {
+    font-size: 9px;
+    color: var(--zinc-500);
+    margin-bottom: 8px;
+  }
+  .ppt-slide .ppt-meta-line {
+    font-size: 8px;
+    color: var(--zinc-700);
+    margin: 1px 0;
+  }
+  .ppt-slide .ppt-meta-line .lk { color: var(--zinc-400); }
+  .ppt-slide h4 { font-size: 10px; margin: 0 0 4px; color: var(--zinc-900); font-weight: 700; }
+  .ppt-slide .body-line {
+    font-size: 7px;
+    color: var(--zinc-500);
+    margin: 1px 0;
+  }
+  .ppt-slide-footer {
+    position: absolute;
+    bottom: 4px;
+    left: 8px;
+    right: 8px;
+    border-top: 1px solid var(--amber-600);
+    padding-top: 2px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 6px;
+    color: var(--amber-700);
+    background: var(--amber-100);
+    padding: 2px 4px;
+    border-radius: 2px;
+  }
+  .ppt-closing {
+    background: linear-gradient(135deg, white 0%, var(--amber-100) 100%);
+  }
+  .ppt-closing .closing-meta {
+    background: white;
+    border: 1px solid var(--amber-600);
+    border-radius: 4px;
+    padding: 6px;
+    margin-top: 4px;
+    width: 100%;
+  }
+  .ppt-closing .closing-meta-row { display: flex; gap: 4px; font-size: 7px; margin: 1px 0; }
+  .ppt-closing .closing-meta-row .k { color: var(--zinc-500); width: 45px; }
+  .ppt-closing .closing-meta-row .v { color: var(--zinc-900); font-weight: 600; }
+
+  /* Spec / issues sections */
+  .spec-block {
+    background: var(--zinc-50);
+    border: 1px solid var(--zinc-200);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 11px;
+    color: var(--zinc-700);
+    line-height: 1.6;
+  }
+  .spec-block code { background: white; padding: 1px 4px; border-radius: 3px; font-size: 10px; color: var(--violet-700); }
+  .spec-block strong { color: var(--zinc-900); }
+  .issue-block {
+    background: var(--amber-100);
+    border-left: 3px solid var(--amber-600);
+    border-radius: 0 6px 6px 0;
+    padding: 8px 12px;
+    font-size: 11px;
+    color: var(--amber-700);
+  }
+  .issue-block strong { color: var(--zinc-900); }
+
+  /* Summary table */
+  .summary-section {
+    margin-top: 32px;
+    background: white;
+    border: 1px solid var(--zinc-200);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .summary-section h2 { font-size: 16px; margin: 0 0 12px; font-weight: 700; }
+  table.summary { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.summary th, table.summary td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--zinc-100); vertical-align: top; }
+  table.summary th { font-size: 11px; color: var(--zinc-500); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; background: var(--zinc-50); }
+
+  /* Issues list */
+  .issues-list {
+    margin-top: 24px;
+    background: white;
+    border: 1px solid var(--zinc-200);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .issues-list h2 { font-size: 16px; margin: 0 0 12px; font-weight: 700; }
+  .issue-row {
+    display: grid;
+    grid-template-columns: 100px 1fr 1fr;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--zinc-100);
+    font-size: 12px;
+  }
+  .issue-row .issue-name { font-weight: 700; color: var(--violet-700); }
+  .issue-row .issue-opts { color: var(--zinc-600); }
+  .issue-row .issue-rec { color: var(--green-700); font-weight: 600; }
+
+  @media (max-width: 1024px) {
+    .grid { grid-template-columns: 1fr; }
+    .docx-pages-row { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>§ 3.4 메타 axis 4 — 포맷별 메타 표시 위치</h1>
+    <p class="subtitle">표지 메타 (프로젝트명·생성자·검수자) + footer 자동 메타 (버전·git sha·timestamp·confidence 요약·LLM fallback rate) 를 4 포맷에 어디에 어떻게 박는지.</p>
+
+    <div class="legend">
+      <div class="legend-item"><span class="legend-dot cover"></span>표지 메타 (사용자 입력)</div>
+      <div class="legend-item"><span class="legend-dot footer-meta"></span>footer 자동 메타 (버전/git sha/timestamp)</div>
+      <div class="legend-item"><span class="legend-dot confidence"></span>confidence 요약 chip</div>
+      <div class="legend-item"><span class="legend-dot fallback"></span>LLM fallback 경고</div>
+      <div class="legend-item"><span class="legend-dot body"></span>산출물 본문</div>
+    </div>
+
+    <div class="grid">
+
+      <!-- .md -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="fmt-tag md">.md</span>
+            <p class="fmt-summary">YAML frontmatter (표지) + 본문 끝 메타 표 (footer)</p>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">미리보기</div>
+          <div class="doc-stage">
+            <div class="md-page">
+              <div class="md-frontmatter"><span class="key">---</span>
+<span class="key">project_name:</span> <span class="val">ai-helper</span>
+<span class="key">author:</span> <span class="val">강호석</span>
+<span class="key">reviewer:</span> <span class="val">김검수</span>
+<span class="key">artifact_type:</span> <span class="val">erd</span>
+<span class="key">---</span></div>
+              <div class="md-body">
+                <h1># ERD 산출물</h1>
+                <div class="dim">JPA entity 5개 분석 결과.</div>
+                <h2>## 1. 통합 ERD</h2>
+                <div class="dim">```mermaid<br>erDiagram<br>&nbsp;&nbsp;User ||--o{ Order : places<br>...<br>```</div>
+                <h2>## 2. Entity 상세</h2>
+                <div class="dim">User / Order / Cart / ...</div>
+              </div>
+              <div class="md-footer-table">
+                <div class="label">## 산출물 메타</div>
+                <table>
+                  <tr><td>버전</td><td>v1.0.0</td></tr>
+                  <tr><td>git sha</td><td>b437808</td></tr>
+                  <tr><td>생성 시각</td><td>2026-05-20 14:30 KST</td></tr>
+                  <tr><td>모델</td><td>gemma4:e4b</td></tr>
+                </table>
+                <div class="md-confidence-row">
+                  <span class="conf-chip high">HIGH 12</span>
+                  <span class="conf-chip medium">MED 3</span>
+                  <span class="conf-chip low">LOW 1</span>
+                  <span class="conf-chip fb">fallback 6%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">spec</div>
+          <div class="spec-block">
+            <strong>표지</strong> = 본문 상단 YAML frontmatter (도구 친화 · git diff 가독). <strong>footer</strong> = 본문 끝 <code>## 산출물 메타</code> h2 + 표 + chip row. markdown text-diff (§ 3.7 D86 매듭) 에 자연 — frontmatter 만 비교하면 메타 변경 추적 OK.
+          </div>
+        </div>
+      </div>
+
+      <!-- .docx -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="fmt-tag docx">.docx</span>
+            <p class="fmt-summary">표지 page 분리 + 모든 본문 page footer (한국 SI 표준)</p>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">미리보기</div>
+          <div class="doc-stage" style="padding-top: 28px;">
+            <div class="docx-pages-row">
+              <div class="docx-page cover">
+                <div class="pg-label">page 1 — 표지</div>
+                <div class="docx-cover-title">ERD 산출물</div>
+                <div class="docx-cover-subtitle">— Entity Relationship Diagram —</div>
+                <div class="docx-cover-meta">
+                  <div class="row"><span class="k">프로젝트:</span><span class="v">ai-helper</span></div>
+                  <div class="row"><span class="k">생성자:</span><span class="v">강호석</span></div>
+                  <div class="row"><span class="k">검수자:</span><span class="v">김검수</span></div>
+                  <div class="row"><span class="k">생성:</span><span class="v">2026-05-20</span></div>
+                  <div class="row"><span class="k">버전:</span><span class="v">v1.0.0</span></div>
+                </div>
+                <div class="docx-cover-chips">
+                  <div class="chips-label">검수 신호</div>
+                  <span class="conf-chip high">HIGH 12</span>
+                  <span class="conf-chip medium">MED 3</span>
+                  <span class="conf-chip low">LOW 1</span>
+                  <span class="conf-chip fb">fallback 6%</span>
+                </div>
+              </div>
+              <div class="docx-page">
+                <div class="pg-label">page 2 — 본문</div>
+                <div class="docx-content-body">
+                  <h2>1. 통합 ERD</h2>
+                  JPA entity 5개 분석 결과.<br><br>
+                  [Mermaid diagram]<br>
+                  User ||--o{ Order<br>
+                  Order ||--o{ OrderItem<br><br>
+                  <h2>2. Entity 상세</h2>
+                  User / Order / Cart / Category / Payment
+                </div>
+                <div class="docx-footer">
+                  <span>b437808 · v1.0</span>
+                  <span>2</span>
+                  <span>2026-05-20</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">spec</div>
+          <div class="spec-block">
+            <strong>page 1 (표지)</strong> = 제목 + 표지 메타 표 (5 row) + confidence 요약 chip 박스. <strong>page 2~ (본문)</strong> = python-docx section footer (왼쪽 git sha+버전 · 가운데 페이지 번호 · 오른쪽 timestamp). <strong>core_properties</strong> 도 같이 박음 (<code>doc.core_properties.author</code> · MS Word 속성 패널 노출). 한국 SI 표준 자연.
+          </div>
+        </div>
+        <div>
+          <div class="section-label">쟁점</div>
+          <div class="issue-block">
+            <strong>표지 page 분리 vs 본문 1page 통합</strong> — 짧은 산출물 (.md ~2KB) 인 경우 표지 page 분리하면 어색. <strong>1차 안</strong>: 표지 항상 분리 (정식 SI 산출물 본질). Phase 2 = 본문 줄 수 기준 분기 (5줄 미만 시 통합).
+          </div>
+        </div>
+      </div>
+
+      <!-- .xlsx -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="fmt-tag xlsx">.xlsx</span>
+            <p class="fmt-summary">"metadata" 시트 첫 탭 — 표지 + footer 메타 한꺼번에</p>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">미리보기</div>
+          <div class="doc-stage">
+            <div class="xlsx-window">
+              <div class="xlsx-toolbar"></div>
+              <div class="xlsx-formula-bar">A1 │ 표지 메타</div>
+              <div class="xlsx-sheet-area">
+                <div class="xlsx-grid">
+                  <div class="xlsx-cell col-header"></div>
+                  <div class="xlsx-cell col-header">A</div>
+                  <div class="xlsx-cell col-header">B</div>
+
+                  <div class="xlsx-cell row-header">1</div>
+                  <div class="xlsx-cell section-cover" style="grid-column: span 2;">표지 메타</div>
+
+                  <div class="xlsx-cell row-header">2</div>
+                  <div class="xlsx-cell cover-key">프로젝트명</div>
+                  <div class="xlsx-cell cover-val">ai-helper</div>
+
+                  <div class="xlsx-cell row-header">3</div>
+                  <div class="xlsx-cell cover-key">생성자</div>
+                  <div class="xlsx-cell cover-val">강호석</div>
+
+                  <div class="xlsx-cell row-header">4</div>
+                  <div class="xlsx-cell cover-key">검수자</div>
+                  <div class="xlsx-cell cover-val">김검수</div>
+
+                  <div class="xlsx-cell row-header">5</div>
+                  <div class="xlsx-cell section-footer" style="grid-column: span 2;">자동 메타</div>
+
+                  <div class="xlsx-cell row-header">6</div>
+                  <div class="xlsx-cell footer-key">버전</div>
+                  <div class="xlsx-cell footer-val">v1.0.0</div>
+
+                  <div class="xlsx-cell row-header">7</div>
+                  <div class="xlsx-cell footer-key">git sha</div>
+                  <div class="xlsx-cell footer-val">b437808</div>
+
+                  <div class="xlsx-cell row-header">8</div>
+                  <div class="xlsx-cell footer-key">생성 시각</div>
+                  <div class="xlsx-cell footer-val">2026-05-20 14:30</div>
+
+                  <div class="xlsx-cell row-header">9</div>
+                  <div class="xlsx-cell footer-key">모델</div>
+                  <div class="xlsx-cell footer-val">gemma4:e4b</div>
+
+                  <div class="xlsx-cell row-header">10</div>
+                  <div class="xlsx-cell footer-key">confidence</div>
+                  <div class="xlsx-cell footer-val">H 12 / M 3 / L 1</div>
+
+                  <div class="xlsx-cell row-header">11</div>
+                  <div class="xlsx-cell footer-key">fallback rate</div>
+                  <div class="xlsx-cell footer-val" style="color: var(--red-700);">6%</div>
+                </div>
+                <div class="xlsx-tabs">
+                  <div class="xlsx-tab active">metadata</div>
+                  <div class="xlsx-tab">summary</div>
+                  <div class="xlsx-tab">crud-matrix</div>
+                  <div class="xlsx-tab">columns</div>
+                </div>
+              </div>
+              </div>
+            </div>
+          </div>
+        <div>
+          <div class="section-label">spec</div>
+          <div class="spec-block">
+            <strong>첫 sheet "metadata"</strong> — 사용자 열자마자 메타 확인 자연. 표지 메타 section + 자동 메타 section, 빈 줄로 분리. cell 색상 (violet/amber) 으로 시각 분리. 다음 sheet 부터 산출물 본문 (W11 CRUD matrix · W10 table column 등 정형 표).
+          </div>
+        </div>
+        <div>
+          <div class="section-label">쟁점</div>
+          <div class="issue-block">
+            <strong>첫 sheet vs 끝 sheet</strong> — Excel 열 때 default 활성 sheet 가 첫 sheet. 사용자가 메타 먼저 보는 게 정식 흐름 vs 본문 (CRUD matrix) 먼저 보고 싶을 수도. <strong>1차 안</strong>: 첫 sheet (정식). Phase 2 = workbook 옵션으로 활성 sheet 본문으로 지정.
+          </div>
+        </div>
+      </div>
+
+      <!-- .ppt -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="fmt-tag ppt">.ppt</span>
+            <p class="fmt-summary">Title slide (표지) + Closing slide (자동 메타) + 모든 slide footer</p>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">미리보기</div>
+          <div class="doc-stage" style="padding-top: 28px;">
+            <div class="ppt-slides-strip">
+              <div class="ppt-slide title-slide">
+                <div class="slide-num">slide 1 — Title</div>
+                <div class="ppt-title">ERD 산출물</div>
+                <div class="ppt-subtitle">Entity Relationship Diagram</div>
+                <div class="ppt-meta-line"><span class="lk">프로젝트:</span> ai-helper</div>
+                <div class="ppt-meta-line"><span class="lk">생성자:</span> 강호석</div>
+                <div class="ppt-meta-line"><span class="lk">검수자:</span> 김검수</div>
+              </div>
+              <div class="ppt-slide">
+                <div class="slide-num">slide 2 — Content</div>
+                <h4>통합 ERD</h4>
+                <div class="body-line">[Mermaid Crow's foot diagram]</div>
+                <div class="body-line">User ||--o{ Order</div>
+                <div class="body-line">Order ||--o{ OrderItem</div>
+                <div class="body-line">Cart ||--o{ CartItem</div>
+                <div class="ppt-slide-footer">
+                  <span>ai-helper</span>
+                  <span>b437808 · 2026-05-20</span>
+                  <span>2 / 6</span>
+                </div>
+              </div>
+              <div class="ppt-slide ppt-closing">
+                <div class="slide-num">slide N — Closing</div>
+                <h4 style="color: var(--amber-700); text-align: center; width: 100%;">산출물 메타</h4>
+                <div class="closing-meta">
+                  <div class="closing-meta-row"><span class="k">버전</span><span class="v">v1.0.0</span></div>
+                  <div class="closing-meta-row"><span class="k">git sha</span><span class="v">b437808</span></div>
+                  <div class="closing-meta-row"><span class="k">생성</span><span class="v">2026-05-20</span></div>
+                  <div class="closing-meta-row"><span class="k">모델</span><span class="v">gemma4:e4b</span></div>
+                  <div class="closing-meta-row"><span class="k">confidence</span><span class="v">H12/M3/L1</span></div>
+                  <div class="closing-meta-row"><span class="k">fallback</span><span class="v" style="color: var(--red-700);">6%</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">spec</div>
+          <div class="spec-block">
+            <strong>Title slide</strong> = 산출물 제목 + 표지 메타 3개. <strong>Content slides</strong> = h1/h2 + Mermaid picture + footer (왼쪽 프로젝트명 · 가운데 git sha+timestamp · 오른쪽 페이지 번호). <strong>Closing slide</strong> = 자동 메타 정리 표. 발표·고객 미팅 자연 흐름.
+          </div>
+        </div>
+        <div>
+          <div class="section-label">쟁점</div>
+          <div class="issue-block">
+            <strong>모든 slide footer 박을지</strong> — title/closing slide 는 footer 어색. <strong>1차 안</strong>: title/closing 제외, content slide 만 footer. python-pptx 의 slide layout 별 분기.
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Summary table -->
+    <div class="summary-section">
+      <h2>포맷별 spec 요약</h2>
+      <table class="summary">
+        <thead>
+          <tr>
+            <th style="width: 80px;">포맷</th>
+            <th>표지 메타 위치</th>
+            <th>footer 자동 메타 위치</th>
+            <th>특이 사항</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="fmt-tag md">.md</span></td>
+            <td>본문 상단 <strong>YAML frontmatter</strong></td>
+            <td>본문 끝 <code>## 산출물 메타</code> h2 + 표 + confidence chip</td>
+            <td>git diff 친화. § 3.7 D86 매듭 (markdown diff) 자연.</td>
+          </tr>
+          <tr>
+            <td><span class="fmt-tag docx">.docx</span></td>
+            <td>표지 page 분리 (제목 + 메타 표 + chip 박스)</td>
+            <td>본문 page <strong>section footer</strong> (왼쪽 git sha+버전 · 가운데 페이지 번호 · 오른쪽 timestamp)</td>
+            <td>core_properties (author 등) MS Word 속성 패널 노출. 한국 SI 표준 자연.</td>
+          </tr>
+          <tr>
+            <td><span class="fmt-tag xlsx">.xlsx</span></td>
+            <td>첫 sheet "metadata" 상단 section</td>
+            <td>같은 sheet 하단 section (key/value 표 형식)</td>
+            <td>cell 색상 (violet/amber) 으로 시각 분리. 본문 sheet 부터 정형 표.</td>
+          </tr>
+          <tr>
+            <td><span class="fmt-tag ppt">.ppt</span></td>
+            <td><strong>Title slide</strong> (제목 + 메타 3 line)</td>
+            <td><strong>Closing slide</strong> (전체 메타 표) + content slide <strong>footer</strong> (간단)</td>
+            <td>발표용 자연 흐름. title/closing slide footer 제외 (layout 분기).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Decision issues -->
+    <div class="issues-list">
+      <h2>design 진입 시 박을 쟁점</h2>
+      <div class="issue-row">
+        <div class="issue-name">.docx 표지 분리</div>
+        <div class="issue-opts">짧은 산출물 (2KB) 도 표지 page 분리 vs 본문 줄 수 기준 분기</div>
+        <div class="issue-rec">→ 1차: 항상 분리 (정식 SI 표준). Phase 2: 분기 옵션.</div>
+      </div>
+      <div class="issue-row">
+        <div class="issue-name">.xlsx 첫 sheet</div>
+        <div class="issue-opts">"metadata" 첫 sheet vs 끝 sheet (본문 sheet 가 사용자 진입점)</div>
+        <div class="issue-rec">→ 1차: 첫 sheet (정식). Phase 2: workbook 활성 sheet 옵션.</div>
+      </div>
+      <div class="issue-row">
+        <div class="issue-name">.ppt footer 범위</div>
+        <div class="issue-opts">모든 slide footer vs title/closing 제외</div>
+        <div class="issue-rec">→ 1차: title/closing 제외, content slide 만.</div>
+      </div>
+      <div class="issue-row">
+        <div class="issue-name">confidence chip 위치</div>
+        <div class="issue-opts">.docx 표지 page 하단 chip 박스 vs footer 한 줄 텍스트</div>
+        <div class="issue-rec">→ 1차: 표지 page 하단 chip 박스 (시각 강조). footer 는 git sha+버전만.</div>
+      </div>
+      <div class="issue-row">
+        <div class="issue-name">core_properties</div>
+        <div class="issue-opts">.docx <code>core_properties.author</code> 등 박을지 (MS Word 속성 패널 노출)</div>
+        <div class="issue-rec">→ 1차: 박음 (사용자 친화 + 운영체제 검색 친화).</div>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>
