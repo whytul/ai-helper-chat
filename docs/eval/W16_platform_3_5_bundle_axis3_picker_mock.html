@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>§ 3.5 묶음 axis 3+4 — endpoint × format picker UX</title>
+<style>
+  :root {
+    --zinc-50: #fafafa; --zinc-100: #f4f4f5; --zinc-200: #e4e4e7;
+    --zinc-300: #d4d4d8; --zinc-400: #a1a1aa; --zinc-500: #71717a;
+    --zinc-600: #52525b; --zinc-700: #3f3f46; --zinc-800: #27272a;
+    --zinc-900: #18181b;
+    --violet-50: #f5f3ff; --violet-100: #ede9fe; --violet-200: #ddd6fe;
+    --violet-500: #8b5cf6; --violet-600: #7c3aed; --violet-700: #6d28d9;
+    --green-100: #dcfce7; --green-500: #22c55e; --green-700: #15803d;
+    --blue-100: #dbeafe; --blue-500: #3b82f6;
+    --amber-100: #fef3c7; --amber-700: #b45309;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--zinc-50);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    color: var(--zinc-900); line-height: 1.5;
+  }
+  .container { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
+  h1 { font-size: 22px; margin: 0 0 4px; font-weight: 700; }
+  .subtitle { color: var(--zinc-500); font-size: 13px; margin: 0 0 24px; }
+  .layout {
+    display: grid; grid-template-columns: 1fr 320px; gap: 24px;
+  }
+  .picker-card, .summary-card {
+    background: white; border: 1px solid var(--zinc-200);
+    border-radius: 12px; padding: 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 16px 20px; border-bottom: 1px solid var(--zinc-200);
+    background: var(--zinc-50);
+  }
+  .card-title { font-size: 15px; font-weight: 600; margin: 0; }
+  .card-subtitle { font-size: 12px; color: var(--zinc-500); margin-top: 4px; }
+  table {
+    width: 100%; border-collapse: collapse; font-size: 13px;
+  }
+  th {
+    padding: 12px 14px; text-align: left;
+    font-weight: 600; color: var(--zinc-600);
+    border-bottom: 1px solid var(--zinc-200);
+    background: white; font-size: 12px;
+  }
+  th.format-col { text-align: center; }
+  td {
+    padding: 14px; border-bottom: 1px solid var(--zinc-100);
+    vertical-align: middle;
+  }
+  td.format-cell { text-align: center; }
+  tr:last-child td { border-bottom: none; }
+  tr.endpoint-row.disabled { opacity: 0.4; }
+  tr.endpoint-row:hover { background: var(--zinc-50); }
+  .endpoint-name {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .checkbox-custom {
+    width: 16px; height: 16px; border: 2px solid var(--zinc-300);
+    border-radius: 4px; display: inline-flex;
+    align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0;
+    background: white;
+  }
+  .checkbox-custom.checked {
+    background: var(--violet-600); border-color: var(--violet-600);
+  }
+  .checkbox-custom.checked::after {
+    content: '✓'; color: white; font-size: 11px; font-weight: bold;
+  }
+  .endpoint-meta {
+    display: flex; flex-direction: column;
+  }
+  .endpoint-id { font-weight: 500; font-size: 13px; }
+  .endpoint-desc { font-size: 11.5px; color: var(--zinc-500); }
+  .nia-tag {
+    display: inline-block; padding: 1px 6px; border-radius: 3px;
+    background: var(--blue-100); color: var(--blue-500);
+    font-size: 10px; font-weight: 500; margin-left: 6px;
+  }
+  .radio-custom {
+    width: 14px; height: 14px; border: 2px solid var(--zinc-300);
+    border-radius: 50%; display: inline-block; cursor: pointer;
+    position: relative;
+  }
+  .radio-custom.checked {
+    border-color: var(--violet-600);
+  }
+  .radio-custom.checked::after {
+    content: ''; position: absolute; inset: 2px;
+    background: var(--violet-600); border-radius: 50%;
+  }
+  .format-default {
+    display: block; font-size: 9.5px; color: var(--zinc-400);
+    margin-top: 2px; font-weight: 500; letter-spacing: 0.3px;
+  }
+  .summary-card { position: sticky; top: 24px; height: fit-content; }
+  .summary-body { padding: 16px 20px; }
+  .summary-row {
+    display: flex; justify-content: space-between;
+    padding: 10px 0; font-size: 13px;
+    border-bottom: 1px solid var(--zinc-100);
+  }
+  .summary-row:last-of-type { border-bottom: none; }
+  .summary-label { color: var(--zinc-500); }
+  .summary-value { font-weight: 600; color: var(--zinc-900); }
+  .summary-value.violet { color: var(--violet-700); }
+  .selected-list {
+    margin: 8px 0 0; padding: 0; list-style: none;
+    font-size: 12px;
+  }
+  .selected-list li {
+    display: flex; justify-content: space-between;
+    padding: 4px 0; color: var(--zinc-700);
+  }
+  .selected-list .format-chip {
+    display: inline-block; padding: 1px 6px; border-radius: 3px;
+    background: var(--violet-100); color: var(--violet-700);
+    font-size: 10px; font-weight: 600;
+    font-family: "JetBrains Mono", Menlo, monospace;
+  }
+  .execute-btn {
+    width: 100%; padding: 11px;
+    background: var(--violet-600); color: white;
+    border: none; border-radius: 8px; font-weight: 600;
+    font-size: 13px; cursor: pointer; margin-top: 12px;
+    transition: background 0.15s;
+  }
+  .execute-btn:hover { background: var(--violet-700); }
+  .execute-btn:disabled {
+    background: var(--zinc-300); cursor: not-allowed;
+  }
+  .scenario-hint {
+    margin-top: 12px; padding: 10px;
+    background: var(--amber-100); color: var(--amber-700);
+    border-radius: 6px; font-size: 11.5px;
+  }
+  .scenario-hint strong { font-weight: 600; }
+  code {
+    background: var(--zinc-100); padding: 1px 5px; border-radius: 3px;
+    font-family: "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 11.5px; color: var(--zinc-800);
+  }
+  .scenario-tabs {
+    display: flex; gap: 6px; margin-top: 12px;
+  }
+  .scenario-tab {
+    padding: 5px 10px; border-radius: 5px;
+    background: var(--zinc-100); color: var(--zinc-600);
+    font-size: 11px; cursor: pointer; font-weight: 500;
+    border: 1px solid transparent;
+  }
+  .scenario-tab.active {
+    background: var(--violet-100); color: var(--violet-700);
+    border-color: var(--violet-200);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1>§ 3.5 묶음 axis 3+4 — endpoint × format picker UX (mock)</h1>
+  <p class="subtitle">
+    axis 3 (D138) = endpoint 별 format 매트릭스 · axis 4 (D139) = endpoint 서브셋 checkbox · default = 전체 선택 + NIA 기준 format
+  </p>
+
+  <div class="layout">
+
+    <!-- 좌측: picker -->
+    <div class="picker-card">
+      <div class="card-header">
+        <div class="card-title">묶음 export 설정</div>
+        <div class="card-subtitle">endpoint = checkbox · format = radio · 1 endpoint 당 1 format</div>
+        <div class="scenario-tabs">
+          <div class="scenario-tab active" id="tab-all">전체 (기본)</div>
+          <div class="scenario-tab" id="tab-analysis">분석 단계</div>
+          <div class="scenario-tab" id="tab-design">설계 단계</div>
+          <div class="scenario-tab" id="tab-dev">개발 단계</div>
+        </div>
+      </div>
+      <table id="picker-table">
+        <thead>
+          <tr>
+            <th>endpoint</th>
+            <th class="format-col">.md</th>
+            <th class="format-col">.docx</th>
+            <th class="format-col">.xlsx</th>
+            <th class="format-col">.ppt</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="endpoint-row" data-ep="api_spec" data-default="docx">
+            <td>
+              <div class="endpoint-name">
+                <div class="checkbox-custom checked"></div>
+                <div class="endpoint-meta">
+                  <span class="endpoint-id">API 명세서<span class="nia-tag">NIA D7</span></span>
+                  <span class="endpoint-desc">W8 — Controller 명세 + 인자/메서드</span>
+                </div>
+              </div>
+            </td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+            <td class="format-cell"><span class="radio-custom checked"></span><span class="format-default">default</span></td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+          </tr>
+          <tr class="endpoint-row" data-ep="erd" data-default="docx">
+            <td>
+              <div class="endpoint-name">
+                <div class="checkbox-custom checked"></div>
+                <div class="endpoint-meta">
+                  <span class="endpoint-id">ERD<span class="nia-tag">NIA D8</span></span>
+                  <span class="endpoint-desc">W9 — JPA Entity 관계 다이어그램</span>
+                </div>
+              </div>
+            </td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+            <td class="format-cell"><span class="radio-custom checked"></span><span class="format-default">default</span></td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+          </tr>
+          <tr class="endpoint-row" data-ep="table" data-default="xlsx">
+            <td>
+              <div class="endpoint-name">
+                <div class="checkbox-custom checked"></div>
+                <div class="endpoint-meta">
+                  <span class="endpoint-id">테이블 정의서<span class="nia-tag">NIA D9</span></span>
+                  <span class="endpoint-desc">W10 — 컬럼·타입·PK·nullable</span>
+                </div>
+              </div>
+            </td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+            <td class="format-cell"><span class="radio-custom checked"></span><span class="format-default">default</span></td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+          </tr>
+          <tr class="endpoint-row" data-ep="crud_matrix" data-default="xlsx">
+            <td>
+              <div class="endpoint-name">
+                <div class="checkbox-custom checked"></div>
+                <div class="endpoint-meta">
+                  <span class="endpoint-id">CRUD 매트릭스</span>
+                  <span class="endpoint-desc">W11 — Entity × Controller 매핑</span>
+                </div>
+              </div>
+            </td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+            <td class="format-cell"><span class="radio-custom checked"></span><span class="format-default">default</span></td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+          </tr>
+          <tr class="endpoint-row" data-ep="sequence" data-default="docx">
+            <td>
+              <div class="endpoint-name">
+                <div class="checkbox-custom checked"></div>
+                <div class="endpoint-meta">
+                  <span class="endpoint-id">시퀀스 다이어그램</span>
+                  <span class="endpoint-desc">W12 — Mermaid sequenceDiagram</span>
+                </div>
+              </div>
+            </td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+            <td class="format-cell"><span class="radio-custom checked"></span><span class="format-default">default</span></td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+          </tr>
+          <tr class="endpoint-row" data-ep="component" data-default="docx">
+            <td>
+              <div class="endpoint-name">
+                <div class="checkbox-custom checked"></div>
+                <div class="endpoint-meta">
+                  <span class="endpoint-id">컴포넌트 설계서<span class="nia-tag">NIA D3</span></span>
+                  <span class="endpoint-desc">W13 — domain × layer 매트릭스</span>
+                </div>
+              </div>
+            </td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+            <td class="format-cell"><span class="radio-custom checked"></span><span class="format-default">default</span></td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+          </tr>
+          <tr class="endpoint-row" data-ep="test_gen" data-default="md">
+            <td>
+              <div class="endpoint-name">
+                <div class="checkbox-custom checked"></div>
+                <div class="endpoint-meta">
+                  <span class="endpoint-id">단위 테스트<span class="nia-tag">NIA D11</span></span>
+                  <span class="endpoint-desc">W14 — JUnit5 + AssertJ + Mockito</span>
+                </div>
+              </div>
+            </td>
+            <td class="format-cell"><span class="radio-custom checked"></span><span class="format-default">default</span></td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+          </tr>
+          <tr class="endpoint-row" data-ep="impact" data-default="md">
+            <td>
+              <div class="endpoint-name">
+                <div class="checkbox-custom checked"></div>
+                <div class="endpoint-meta">
+                  <span class="endpoint-id">영향 분석</span>
+                  <span class="endpoint-desc">W15 — callers BFS + risk_level</span>
+                </div>
+              </div>
+            </td>
+            <td class="format-cell"><span class="radio-custom checked"></span><span class="format-default">default</span></td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+            <td class="format-cell"><span class="radio-custom"></span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 우측: summary -->
+    <div class="summary-card">
+      <div class="card-header">
+        <div class="card-title">묶음 요약</div>
+        <div class="card-subtitle">SSE progressive · best-effort</div>
+      </div>
+      <div class="summary-body">
+        <div class="summary-row">
+          <span class="summary-label">선택된 endpoint</span>
+          <span class="summary-value violet" id="count">8 / 8</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">예상 누적 시간</span>
+          <span class="summary-value" id="duration">~142s</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">첫 다운로드 시점</span>
+          <span class="summary-value" style="color: var(--green-700)">~17.8s</span>
+        </div>
+
+        <div style="margin-top: 16px;">
+          <div class="summary-label" style="font-size: 12px; margin-bottom: 6px;">생성될 파일</div>
+          <ul class="selected-list" id="file-list">
+            <li><span>api_spec</span><span class="format-chip">.docx</span></li>
+            <li><span>erd</span><span class="format-chip">.docx</span></li>
+            <li><span>table</span><span class="format-chip">.xlsx</span></li>
+            <li><span>crud_matrix</span><span class="format-chip">.xlsx</span></li>
+            <li><span>sequence</span><span class="format-chip">.docx</span></li>
+            <li><span>component</span><span class="format-chip">.docx</span></li>
+            <li><span>test_gen</span><span class="format-chip">.md</span></li>
+            <li><span>impact</span><span class="format-chip">.md</span></li>
+          </ul>
+        </div>
+
+        <button class="execute-btn">묶음 실행</button>
+
+        <div class="scenario-hint">
+          <strong>운영 시나리오 preset (Phase 2 부채):</strong> 상단 탭 = 분석/설계/개발 단계별 1-click 선택. 1차 = 사용자 직접 checkbox.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+const presets = {
+  'tab-all': ['api_spec','erd','table','crud_matrix','sequence','component','test_gen','impact'],
+  'tab-analysis': ['erd','table','crud_matrix'],
+  'tab-design': ['api_spec','sequence','component'],
+  'tab-dev': ['test_gen','impact']
+};
+const defaultFormat = {
+  api_spec:'docx', erd:'docx', table:'xlsx', crud_matrix:'xlsx',
+  sequence:'docx', component:'docx', test_gen:'md', impact:'md'
+};
+const epPerSec = 17.8;
+
+function applyPreset(presetId) {
+  document.querySelectorAll('.scenario-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(presetId).classList.add('active');
+  const selected = new Set(presets[presetId]);
+  document.querySelectorAll('.endpoint-row').forEach(row => {
+    const ep = row.dataset.ep;
+    const cb = row.querySelector('.checkbox-custom');
+    if (selected.has(ep)) { cb.classList.add('checked'); row.classList.remove('disabled'); }
+    else { cb.classList.remove('checked'); row.classList.add('disabled'); }
+  });
+  updateSummary();
+}
+
+function updateSummary() {
+  const rows = document.querySelectorAll('.endpoint-row');
+  const checked = [...rows].filter(r => r.querySelector('.checkbox-custom').classList.contains('checked'));
+  const count = checked.length;
+  document.getElementById('count').textContent = `${count} / 8`;
+  document.getElementById('duration').textContent = `~${(count * epPerSec).toFixed(1)}s`;
+  const list = document.getElementById('file-list');
+  list.innerHTML = checked.map(r => {
+    const ep = r.dataset.ep;
+    const fmt = defaultFormat[ep];
+    return `<li><span>${ep}</span><span class="format-chip">.${fmt}</span></li>`;
+  }).join('');
+}
+
+document.querySelectorAll('.scenario-tab').forEach(tab => {
+  tab.addEventListener('click', () => applyPreset(tab.id));
+});
+
+document.querySelectorAll('.endpoint-row').forEach(row => {
+  row.querySelector('.checkbox-custom').addEventListener('click', () => {
+    const cb = row.querySelector('.checkbox-custom');
+    cb.classList.toggle('checked');
+    row.classList.toggle('disabled', !cb.classList.contains('checked'));
+    document.querySelectorAll('.scenario-tab').forEach(t => t.classList.remove('active'));
+    updateSummary();
+  });
+});
+</script>
+</body>
+</html>

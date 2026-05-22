@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>§ 3.5 묶음 axis 2 — async pattern 시간축 비교</title>
+<style>
+  :root {
+    --zinc-50: #fafafa; --zinc-100: #f4f4f5; --zinc-200: #e4e4e7;
+    --zinc-300: #d4d4d8; --zinc-400: #a1a1aa; --zinc-500: #71717a;
+    --zinc-600: #52525b; --zinc-700: #3f3f46; --zinc-800: #27272a;
+    --zinc-900: #18181b;
+    --violet-50: #f5f3ff; --violet-100: #ede9fe; --violet-200: #ddd6fe;
+    --violet-500: #8b5cf6; --violet-600: #7c3aed; --violet-700: #6d28d9;
+    --green-100: #dcfce7; --green-500: #22c55e; --green-700: #15803d;
+    --amber-100: #fef3c7; --amber-500: #f59e0b; --amber-700: #b45309;
+    --blue-100: #dbeafe; --blue-500: #3b82f6; --blue-700: #1d4ed8;
+    --red-100: #fee2e2; --red-500: #ef4444; --red-700: #b91c1c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--zinc-50);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    color: var(--zinc-900); line-height: 1.5;
+  }
+  .container { max-width: 1400px; margin: 0 auto; padding: 32px 24px; }
+  h1 { font-size: 22px; margin: 0 0 4px; font-weight: 700; }
+  .subtitle { color: var(--zinc-500); font-size: 13px; margin: 0 0 24px; }
+  .legend {
+    display: flex; gap: 16px; margin: 16px 0 24px;
+    font-size: 12px; color: var(--zinc-600);
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-box { width: 14px; height: 14px; border-radius: 3px; }
+  .card {
+    background: white; border: 1px solid var(--zinc-200);
+    border-radius: 12px; padding: 20px; margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .card-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 16px;
+  }
+  .card-title { font-size: 15px; font-weight: 600; }
+  .badge {
+    font-size: 11px; padding: 3px 8px; border-radius: 6px;
+    font-weight: 500;
+  }
+  .badge-recommended {
+    background: var(--violet-100); color: var(--violet-700);
+  }
+  .badge-phase2 {
+    background: var(--zinc-100); color: var(--zinc-600);
+  }
+  .timeline-wrap { position: relative; padding: 8px 0 28px; }
+  .timeline-track {
+    position: relative; height: 36px;
+    background: var(--zinc-100); border-radius: 6px;
+    overflow: hidden;
+  }
+  .timeline-grid {
+    position: absolute; inset: 0;
+    background-image: linear-gradient(to right,
+      var(--zinc-200) 1px, transparent 1px);
+    background-size: 6.67% 100%;  /* 10s grid (over 150s) */
+  }
+  .bar {
+    position: absolute; top: 4px; bottom: 4px;
+    border-radius: 4px; font-size: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-weight: 500;
+    overflow: hidden;
+  }
+  .bar-serial { background: var(--zinc-500); }
+  .bar-gather { background: var(--blue-500); }
+  .bar-sse { background: var(--violet-600); }
+  .event-tick {
+    position: absolute; top: -8px; height: 52px;
+    width: 2px; background: var(--violet-700);
+  }
+  .event-tick::after {
+    content: ''; position: absolute; top: -4px; left: -3px;
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--violet-700);
+  }
+  .timeline-axis {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    display: flex; justify-content: space-between;
+    font-size: 10px; color: var(--zinc-500);
+    padding-top: 4px;
+  }
+  .timeline-axis span { display: inline-block; transform: translateX(-50%); }
+  .timeline-axis span:first-child { transform: none; }
+  .timeline-axis span:last-child { transform: translateX(-100%); }
+  .metric-row {
+    display: flex; gap: 24px; margin-top: 12px;
+    font-size: 12px; color: var(--zinc-600);
+  }
+  .metric { display: flex; gap: 6px; }
+  .metric-label { color: var(--zinc-500); }
+  .metric-value { font-weight: 600; color: var(--zinc-900); }
+  .reason {
+    margin-top: 12px; padding: 12px;
+    background: var(--zinc-50); border-radius: 6px;
+    font-size: 12px; color: var(--zinc-700);
+    border-left: 3px solid var(--zinc-300);
+  }
+  .reason.violet { border-color: var(--violet-500); }
+  .summary {
+    margin-top: 24px; padding: 16px; background: var(--violet-50);
+    border-radius: 8px; border: 1px solid var(--violet-200);
+    font-size: 13px; color: var(--zinc-700);
+  }
+  .summary strong { color: var(--violet-700); }
+  code {
+    background: var(--zinc-100); padding: 1px 5px; border-radius: 3px;
+    font-family: "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 11.5px; color: var(--zinc-800);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1>§ 3.5 묶음 axis 2 — async pattern 시간축 비교</h1>
+  <p class="subtitle">
+    8 endpoint 한번에 export 시 누적 시간 비교 · 1 endpoint avg = 17.8s (W16 UI MVP 측정) ·
+    가로축 0~150s · 1차 박힘 = <strong style="color: var(--violet-700)">SSE progressive</strong>
+  </p>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-box" style="background: var(--zinc-500)"></div>endpoint 실행 (직렬)</div>
+    <div class="legend-item"><div class="legend-box" style="background: var(--blue-500)"></div>endpoint 실행 (동시 gather)</div>
+    <div class="legend-item"><div class="legend-box" style="background: var(--violet-600)"></div>SSE progressive event</div>
+    <div class="legend-item"><div style="width:10px; height:10px; border-radius:50%; background: var(--violet-700)"></div>SSE event 발행 시점</div>
+  </div>
+
+  <!-- 옵션 1: 직렬 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">옵션 (A) 직렬 — 1 endpoint 끝나야 다음 시작, 진행률 없음</div>
+      <span class="badge badge-phase2">미박음 (현 PoC)</span>
+    </div>
+    <div class="timeline-wrap">
+      <div class="timeline-track">
+        <div class="timeline-grid"></div>
+        <!-- 8 endpoint × 17.8s 직렬 -->
+        <div class="bar bar-serial" style="left: 0%; width: 11.87%;">ep1 17.8s</div>
+        <div class="bar bar-serial" style="left: 11.87%; width: 11.87%;">ep2 17.8s</div>
+        <div class="bar bar-serial" style="left: 23.73%; width: 11.87%;">ep3 17.8s</div>
+        <div class="bar bar-serial" style="left: 35.6%; width: 11.87%;">ep4 17.8s</div>
+        <div class="bar bar-serial" style="left: 47.47%; width: 11.87%;">ep5 17.8s</div>
+        <div class="bar bar-serial" style="left: 59.33%; width: 11.87%;">ep6 17.8s</div>
+        <div class="bar bar-serial" style="left: 71.2%; width: 11.87%;">ep7 17.8s</div>
+        <div class="bar bar-serial" style="left: 83.07%; width: 11.87%;">ep8 17.8s</div>
+      </div>
+      <div class="timeline-axis">
+        <span>0s</span><span>20s</span><span>40s</span><span>60s</span>
+        <span>80s</span><span>100s</span><span>120s</span><span>140s</span><span>150s</span>
+      </div>
+    </div>
+    <div class="metric-row">
+      <div class="metric"><span class="metric-label">총 시간:</span><span class="metric-value">142.4s</span></div>
+      <div class="metric"><span class="metric-label">사용자 첫 결과:</span><span class="metric-value">142.4s (응답 끝)</span></div>
+      <div class="metric"><span class="metric-label">사용자 체감:</span><span class="metric-value" style="color: var(--red-700)">142s blocking</span></div>
+      <div class="metric"><span class="metric-label">GPU 부하:</span><span class="metric-value">1 회 1 호출</span></div>
+    </div>
+    <div class="reason">
+      <strong>미박음 이유</strong> — 142s blocking · 진행률 노출 X · 부분 결과 가치 X. 현 PoC 가 이 상태.
+    </div>
+  </div>
+
+  <!-- 옵션 2: asyncio.gather -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">옵션 (B) <code>asyncio.gather</code> — 8 endpoint 동시 호출</div>
+      <span class="badge badge-phase2">Phase 2 부채</span>
+    </div>
+    <div class="timeline-wrap">
+      <div class="timeline-track">
+        <div class="timeline-grid"></div>
+        <!-- 8 endpoint 동시 -->
+        <div class="bar bar-gather" style="left: 0%; width: 11.87%; top: 4px; height: 3px;">ep1</div>
+        <div class="bar bar-gather" style="left: 0%; width: 11.87%; top: 8px; height: 3px;">ep2</div>
+        <div class="bar bar-gather" style="left: 0%; width: 11.87%; top: 12px; height: 3px;">ep3</div>
+        <div class="bar bar-gather" style="left: 0%; width: 11.87%; top: 16px; height: 3px;">ep4</div>
+        <div class="bar bar-gather" style="left: 0%; width: 11.87%; top: 20px; height: 3px;">ep5</div>
+        <div class="bar bar-gather" style="left: 0%; width: 11.87%; top: 24px; height: 3px;">ep6</div>
+        <div class="bar bar-gather" style="left: 0%; width: 11.87%; top: 28px; height: 3px;">ep7</div>
+        <div class="bar bar-gather" style="left: 0%; width: 11.87%; top: 32px; height: 3px;">ep8 17.8s × 8 동시</div>
+      </div>
+      <div class="timeline-axis">
+        <span>0s</span><span>20s</span><span>40s</span><span>60s</span>
+        <span>80s</span><span>100s</span><span>120s</span><span>140s</span><span>150s</span>
+      </div>
+    </div>
+    <div class="metric-row">
+      <div class="metric"><span class="metric-label">총 시간:</span><span class="metric-value">~30s (이상) / 142s (Ollama default=1)</span></div>
+      <div class="metric"><span class="metric-label">사용자 첫 결과:</span><span class="metric-value">~30s (다 같이)</span></div>
+      <div class="metric"><span class="metric-label">사용자 체감:</span><span class="metric-value" style="color: var(--amber-700)">30s blocking</span></div>
+      <div class="metric"><span class="metric-label">GPU 부하:</span><span class="metric-value">동시 8 호출 → 대기 큐</span></div>
+    </div>
+    <div class="reason">
+      <strong>Phase 2 부채 이유</strong> — Ollama default <code>num_parallel=1</code> 환경에선 동시 8 호출이 실질 직렬. W17 부채 (e) NUM_PARALLEL 운영 setup 박힌 후 의미 ↑. SSE event schema 가 안정적이라 미래 분기 자연 (gather 방식은 완료 순서 = index 의미 흐림 → SSE progressive 후속 부채).
+    </div>
+  </div>
+
+  <!-- 옵션 3: SSE progressive (박힘) -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">옵션 (C) SSE progressive — 직렬 실행이지만 1 endpoint 완료마다 event 발행</div>
+      <span class="badge badge-recommended">★ 1차 박힘</span>
+    </div>
+    <div class="timeline-wrap">
+      <div class="timeline-track">
+        <div class="timeline-grid"></div>
+        <!-- 8 endpoint 직렬 + event tick -->
+        <div class="bar bar-sse" style="left: 0%; width: 11.87%;">ep1</div>
+        <div class="bar bar-sse" style="left: 11.87%; width: 11.87%;">ep2</div>
+        <div class="bar bar-sse" style="left: 23.73%; width: 11.87%;">ep3</div>
+        <div class="bar bar-sse" style="left: 35.6%; width: 11.87%;">ep4</div>
+        <div class="bar bar-sse" style="left: 47.47%; width: 11.87%;">ep5</div>
+        <div class="bar bar-sse" style="left: 59.33%; width: 11.87%;">ep6</div>
+        <div class="bar bar-sse" style="left: 71.2%; width: 11.87%;">ep7</div>
+        <div class="bar bar-sse" style="left: 83.07%; width: 11.87%;">ep8</div>
+        <!-- event ticks -->
+        <div class="event-tick" style="left: 11.87%;" title="ep1 완료 event"></div>
+        <div class="event-tick" style="left: 23.73%;"></div>
+        <div class="event-tick" style="left: 35.6%;"></div>
+        <div class="event-tick" style="left: 47.47%;"></div>
+        <div class="event-tick" style="left: 59.33%;"></div>
+        <div class="event-tick" style="left: 71.2%;"></div>
+        <div class="event-tick" style="left: 83.07%;"></div>
+        <div class="event-tick" style="left: 94.93%;"></div>
+      </div>
+      <div class="timeline-axis">
+        <span>0s</span><span>20s</span><span>40s</span><span>60s</span>
+        <span>80s</span><span>100s</span><span>120s</span><span>140s</span><span>150s</span>
+      </div>
+    </div>
+    <div class="metric-row">
+      <div class="metric"><span class="metric-label">총 시간:</span><span class="metric-value">142.4s</span></div>
+      <div class="metric"><span class="metric-label">사용자 첫 결과:</span><span class="metric-value" style="color: var(--green-700)">17.8s</span></div>
+      <div class="metric"><span class="metric-label">사용자 체감:</span><span class="metric-value" style="color: var(--green-700)">17.8s 부터 부분 가치</span></div>
+      <div class="metric"><span class="metric-label">GPU 부하:</span><span class="metric-value">1 회 1 호출 (직렬과 동일)</span></div>
+    </div>
+    <div class="reason violet">
+      <strong>박힘 이유</strong> — 누적 시간 단축이 본질이 아니라 <em>사용자 부담 분산</em> 이 본질. 17.8s 부터 1 endpoint 다운로드 가능, 부분 실패 (best-effort) 도 끝까지 진행. SSE event 인터페이스 안정 — 미래 gather 분기 시 UI 변경 0.
+    </div>
+  </div>
+
+  <div class="summary">
+    <strong>박힌 결정 D137</strong> — SSE progressive (옵션 C). 직렬 실행 (1차) + 미래 <code>asyncio.gather</code> 분기 가능 (event schema 안정). 같은 142s 총 시간이지만 사용자 첫 가치 시점 = 17.8s — <strong>blocking 부담 87.5% 축소</strong>.<br><br>
+    <strong>측정 가치</strong> — 운영 진입 후 사용자 abort 율 측정 (50% 이상이면 axis 4 picker preset 부채 우선순위 ↑) · 1 endpoint 완료 후 즉시 다운로드 행동 비율 측정 (사용자 가치 검증).
+  </div>
+
+</div>
+</body>
+</html>
