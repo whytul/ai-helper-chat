@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>§ 3.6 검수 UX 1차 design — W16 산출물 platform</title>
+<style>
+  :root {
+    --zinc-50: #fafafa; --zinc-100: #f4f4f5; --zinc-200: #e4e4e7;
+    --zinc-300: #d4d4d8; --zinc-400: #a1a1aa; --zinc-500: #71717a;
+    --zinc-600: #52525b; --zinc-700: #3f3f46; --zinc-800: #27272a;
+    --zinc-900: #18181b;
+    --violet-50: #f5f3ff; --violet-100: #ede9fe; --violet-200: #ddd6fe;
+    --violet-500: #8b5cf6; --violet-600: #7c3aed; --violet-700: #6d28d9;
+    --green-50: #f0fdf4; --green-100: #dcfce7; --green-500: #22c55e; --green-700: #15803d;
+    --amber-100: #fef3c7; --amber-500: #f59e0b; --amber-700: #b45309;
+    --red-50: #fef2f2; --red-100: #fee2e2; --red-500: #ef4444; --red-700: #b91c1c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--zinc-50);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    color: var(--zinc-900); line-height: 1.65;
+    font-size: 14px;
+  }
+  .layout {
+    display: grid; grid-template-columns: 260px 1fr;
+    min-height: 100vh;
+  }
+  /* sidebar ToC */
+  .sidebar {
+    background: white; border-right: 1px solid var(--zinc-200);
+    padding: 24px 18px; position: sticky; top: 0;
+    max-height: 100vh; overflow-y: auto;
+  }
+  .sidebar-title {
+    font-size: 11px; color: var(--violet-700); text-transform: uppercase;
+    letter-spacing: 0.5px; font-weight: 700; margin-bottom: 12px;
+  }
+  .sidebar a {
+    display: block; text-decoration: none; color: var(--zinc-700);
+    padding: 5px 10px; border-radius: 5px; font-size: 12.5px;
+    margin-bottom: 2px; transition: background 0.1s;
+  }
+  .sidebar a:hover { background: var(--violet-50); color: var(--violet-700); }
+  .sidebar a.toc-h3 {
+    padding-left: 22px; font-size: 11.5px; color: var(--zinc-500);
+  }
+  /* content */
+  .content {
+    padding: 32px 48px 80px; max-width: 920px; margin: 0 auto;
+  }
+  h1 {
+    font-size: 26px; font-weight: 800; margin: 0 0 4px;
+    color: var(--zinc-900);
+    border-bottom: 3px solid var(--violet-600);
+    padding-bottom: 12px; margin-bottom: 18px;
+  }
+  h2 {
+    font-size: 20px; font-weight: 700; margin: 36px 0 12px;
+    color: var(--zinc-900);
+    padding-top: 16px;
+    border-top: 1px solid var(--zinc-200);
+    scroll-margin-top: 16px;
+  }
+  h2:first-of-type { border-top: none; padding-top: 0; }
+  h3 {
+    font-size: 16px; font-weight: 700; margin: 22px 0 8px;
+    color: var(--zinc-800);
+    scroll-margin-top: 16px;
+  }
+  h4 { font-size: 14px; font-weight: 700; margin: 16px 0 6px; color: var(--zinc-700); }
+  p { margin: 10px 0; color: var(--zinc-800); }
+  ul, ol { margin: 8px 0 12px; padding-left: 26px; }
+  ul li, ol li { margin: 4px 0; color: var(--zinc-800); }
+  hr {
+    border: none; border-top: 1px solid var(--zinc-200);
+    margin: 24px 0;
+  }
+  strong { color: var(--zinc-900); font-weight: 700; }
+  em { color: var(--violet-700); font-style: normal; font-weight: 500; }
+  /* code */
+  code {
+    background: var(--zinc-100); padding: 1px 6px; border-radius: 4px;
+    font-family: "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 12px; color: var(--violet-700);
+    border: 1px solid var(--zinc-200);
+  }
+  pre {
+    background: var(--zinc-900); color: var(--zinc-100);
+    padding: 14px 16px; border-radius: 8px;
+    overflow-x: auto; font-size: 12px;
+    line-height: 1.55; margin: 12px 0;
+    font-family: "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+  pre code {
+    background: transparent; padding: 0; color: var(--zinc-100);
+    border: none; font-size: 12px;
+  }
+  /* tables */
+  table {
+    width: 100%; border-collapse: collapse; margin: 12px 0;
+    font-size: 12.5px;
+    background: white; border-radius: 8px; overflow: hidden;
+    border: 1px solid var(--zinc-200);
+  }
+  th {
+    background: var(--zinc-100); color: var(--zinc-700);
+    padding: 9px 12px; text-align: left; font-weight: 600;
+    border-bottom: 1px solid var(--zinc-200);
+  }
+  td {
+    padding: 9px 12px; border-bottom: 1px solid var(--zinc-100);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--violet-50); }
+  /* blockquote */
+  blockquote {
+    margin: 12px 0; padding: 10px 14px;
+    background: var(--amber-100); color: var(--amber-700);
+    border-left: 3px solid var(--amber-500); border-radius: 0 6px 6px 0;
+  }
+  blockquote p { color: var(--amber-700); margin: 4px 0; }
+  /* anchor */
+  a { color: var(--violet-600); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  /* document meta header */
+  .doc-meta {
+    background: white; border: 1px solid var(--zinc-200);
+    border-radius: 8px; padding: 14px 18px; margin: 12px 0 20px;
+    font-size: 12.5px; color: var(--zinc-600);
+  }
+  .doc-meta strong { color: var(--zinc-800); }
+  /* HIGH/MED/LOW 강조 */
+  .chip-inline {
+    display: inline-block; padding: 1px 7px; border-radius: 4px;
+    font-size: 11px; font-weight: 700;
+    font-family: "JetBrains Mono", Menlo, monospace;
+  }
+  /* badge for "박힘", "결정", etc */
+  .top-banner {
+    background: linear-gradient(90deg, var(--violet-50), white);
+    border: 1px solid var(--violet-200); border-radius: 8px;
+    padding: 14px 18px; margin: 0 0 24px;
+    font-size: 13px; color: var(--zinc-700);
+  }
+  .top-banner strong { color: var(--violet-700); }
+  .progress {
+    margin-top: 8px; display: flex; gap: 8px; align-items: center;
+    font-size: 11.5px; color: var(--zinc-600);
+  }
+  .progress-bar {
+    flex: 1; height: 6px; background: var(--zinc-200); border-radius: 3px;
+    overflow: hidden; max-width: 240px;
+  }
+  .progress-fill {
+    height: 100%; background: var(--violet-600);
+    width: calc(5 / 7 * 100%);
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-title">목차</div>
+    <a href="#0-self-check-rule" class="toc-h2">§ 0 Self-check (rule)</a>
+<a href="#1-본질-배경" class="toc-h2">§ 1 본질 / 배경</a>
+<a href="#1-1-reservation-1차-design" class="toc-h3">1.1 reservation → 1차 design</a>
+<a href="#1-2-검수-ux-의-본질" class="toc-h3">1.2 검수 UX 의 본질</a>
+<a href="#1-3-3-5-event-자산-axis-1-b-section-grain-박힘" class="toc-h3">1.3 § 3.5 event 자산 + axis 1 (B) section grain 박힘</a>
+<a href="#1-4-8-axis-컨펌-2026-05-24" class="toc-h3">1.4 8 axis 컨펌 (2026-05-24)</a>
+<a href="#2-d144-1차-scope-section-grain" class="toc-h2">§ 2 D144 — 1차 scope (section grain)</a>
+<a href="#2-1-옵션-비교" class="toc-h3">2.1 옵션 비교</a>
+<a href="#2-2-section-grain-본질" class="toc-h3">2.2 section grain 본질</a>
+<a href="#3-d145-검수-데이터-source-section-metadata" class="toc-h2">§ 3 D145 — 검수 데이터 source (section metadata)</a>
+<a href="#3-1-ai-service-측-변경" class="toc-h3">3.1 ai-service 측 변경</a>
+<a href="#3-2-endpoint-별-section-분포-운영-측정-input" class="toc-h3">3.2 endpoint 별 section 분포 (운영 측정 input)</a>
+<a href="#3-3-confidence_summary-합산-3-5-event-일관" class="toc-h3">3.3 confidence_summary 합산 (§ 3.5 event 일관)</a>
+<a href="#4-d146-chip-시각화-색-아이콘-텍스트" class="toc-h2">§ 4 D146 — chip 시각화 (색+아이콘+텍스트)</a>
+<a href="#4-1-옵션-비교" class="toc-h3">4.1 옵션 비교</a>
+<a href="#4-2-chip-디자인-spec" class="toc-h3">4.2 chip 디자인 spec</a>
+<a href="#4-3-aria-screen-reader" class="toc-h3">4.3 ARIA + screen reader</a>
+<a href="#5-d147-sentinel-marker-형식" class="toc-h2">§ 5 D147 — sentinel marker 형식</a>
+<a href="#5-1-옵션-비교" class="toc-h3">5.1 옵션 비교</a>
+<a href="#5-2-sentinel-marker-syntax" class="toc-h3">5.2 sentinel marker syntax</a>
+<a href="#5-3-marker-박는-위치-rule" class="toc-h3">5.3 marker 박는 위치 rule</a>
+<a href="#5-4-export-변환-호환성-3-2-d123" class="toc-h3">5.4 Export 변환 호환성 (§ 3.2 D123)</a>
+<a href="#6-d148-chip-위치-본문-margin-줄-끝" class="toc-h2">§ 6 D148 — chip 위치 (본문, margin 줄 끝)</a>
+<a href="#6-1-옵션-비교-axis-5-mock-박힘" class="toc-h3">6.1 옵션 비교 (axis 5 mock 박힘)</a>
+<a href="#6-2-ui-측-구현-확장" class="toc-h3">6.2 UI 측 구현 (Markdown.tsx 확장)</a>
+<a href="#6-3-export-변환-3-2-답습" class="toc-h3">6.3 .docx Export 변환 (§ 3.2 답습)</a>
+<a href="#6-4-phase-2-부채-responsive" class="toc-h3">6.4 Phase 2 부채 — responsive</a>
+<a href="#7-d149-chip-위치-표지-표지-상단-큰-chip-박스" class="toc-h2">§ 7 D149 — chip 위치 (표지, 표지 상단 큰 chip 박스)</a>
+<a href="#7-1-3-4-footer-메타와-위치-분리" class="toc-h3">7.1 § 3.4 footer 메타와 위치 분리</a>
+<a href="#7-2-표지-chip-박스-spec" class="toc-h3">7.2 표지 chip 박스 spec</a>
+<a href="#7-3-export-변환" class="toc-h3">7.3 .docx Export 변환</a>
+<a href="#8-d150-fallback-경고-산출물-본문-상단-callout" class="toc-h2">§ 8 D150 — fallback 경고 (산출물 본문 상단 callout)</a>
+<a href="#8-1-옵션-비교" class="toc-h3">8.1 옵션 비교</a>
+<a href="#8-2-callout-박는-조건" class="toc-h3">8.2 callout 박는 조건</a>
+<a href="#8-3-callout-디자인-ui-측" class="toc-h3">8.3 callout 디자인 (UI 측)</a>
+<a href="#8-4-export-변환" class="toc-h3">8.4 .docx Export 변환</a>
+<a href="#9-d151-검수-actions-read-only-1차" class="toc-h2">§ 9 D151 — 검수 actions (read-only 1차)</a>
+<a href="#9-1-옵션-비교" class="toc-h3">9.1 옵션 비교</a>
+<a href="#9-2-1차-시각화-만" class="toc-h3">9.2 1차 = 시각화 만</a>
+<a href="#9-3-phase-2-actions-후보" class="toc-h3">9.3 Phase 2 actions 후보</a>
+<a href="#10-schema-spec" class="toc-h2">§ 10 schema spec</a>
+<a href="#10-1-ai-service-측-markdown-생성-sentinel-박음" class="toc-h3">10.1 ai-service 측 (markdown 생성 + sentinel 박음)</a>
+<a href="#10-2-3-5-event-의-박는-위치" class="toc-h3">10.2 § 3.5 event 의 confidence_summary 박는 위치</a>
+<a href="#10-3-ui-측-확장" class="toc-h3">10.3 UI 측 (Markdown.tsx 확장)</a>
+<a href="#10-4-표지-chip-박스-ui-export-공통-데이터" class="toc-h3">10.4 표지 chip 박스 (UI + Export 공통 데이터)</a>
+<a href="#11-구현-분량-예상" class="toc-h2">§ 11 구현 분량 예상</a>
+<a href="#12-phase-2-부채" class="toc-h2">§ 12 Phase 2 부채</a>
+<a href="#13-평가-metric" class="toc-h2">§ 13 평가 metric</a>
+<a href="#14-외부-자산-참조" class="toc-h2">§ 14 외부 자산 / 참조</a>
+<a href="#15-다음-매듭" class="toc-h2">§ 15 다음 매듭</a>
+  </aside>
+  <main class="content">
+    <div class="top-banner">
+      <strong>§ 3.6 검수 UX 1차 design</strong> — 산출물 platform 매듭 5/7 박힘 · D144~D151 (8 axis)
+      <div class="progress">
+        <span>platform sub-section 진척</span>
+        <div class="progress-bar"><div class="progress-fill"></div></div>
+        <span><strong>5 / 7</strong></span>
+      </div>
+    </div>
+    <h1>W16 § 3.6 — 검수 UX 1차 design</h1>
+<p>작성: 2026-05-24
+상태: D144~D151 박음 (8 axis). 구현 1차 진입 전 design.
+관련: <code>W16_ui_platform_design.md</code> § 3.6 reservation → 1차 design (본 문서). § 3.2 (D119~D123) / § 3.4 (D124~D127) / § 3.3 (D128~D135) / § 3.5 (D136~D143) 위에 박힘.</p>
+<p>본 문서 = platform 골격 § 3.6 의 sub-feature 1차 design. 5번째 매듭 (7 sub-section 중 5/7). 남은 매듭: § 3.7 D86 버전 관리 / § 3.1 8 endpoint view UI 통합.</p>
+<hr />
+<h2 id="0-self-check-rule">§ 0 Self-check (rule)</h2>
+<ol>
+<li><strong>본질 axis</strong> — 검수 UX. 산출물에 LLM 보강·정형 부분 시각화 — 검수자가 <em>어디부터 봐야 하나</em> 명확화. § 3.5 event 의 <code>confidence_summary</code> 가 input, § 3.4 footer 메타와 위치 분리. 가이드 § 2.1 <em>&quot;산출물 검수&quot;</em> 직결.</li>
+<li><strong>미커버 axis</strong> — 변환 자체 (§ 3.2 박힘), 양식 (§ 3.3 박힘), 메타 입력 (§ 3.4 박힘), 묶음 호출 (§ 3.5 박힘), archive·diff·재현 (§ 3.7 다음), endpoint view UI 통합 (§ 3.1 다음). 본 매듭은 <em>시각화</em> 만, 검수 <em>action</em> (코멘트/승인/반려) Phase 2.</li>
+<li><strong>사용자 가치 단계</strong> — <em>검수자 신뢰성 노출</em> — 산출물 chip 보고 <em>MED 부터 우선 검수</em> 흐름 자연. 정형 truth (HIGH) 는 검수 skip → 검수 시간 ↓. 산출물 자체에 박혀 외부 공유 시에도 보존.</li>
+<li><strong>기술 데모 매듭 아님</strong> — 본질 매듭. 산출물 platform 의 <em>마지막 1마일</em> — 생성·변환·전송 다 완벽해도 검수자가 <em>어디 의심해야 하나</em> 모르면 platform 가치 ↓.</li>
+</ol>
+<hr />
+<h2 id="1-본질-배경">§ 1 본질 / 배경</h2>
+<h3 id="1-1-reservation-1차-design">1.1 reservation → 1차 design</h3>
+<p><code>W16_ui_platform_design.md</code> § 3.6 에 reservation 박혔던 2 axis (chip 시각화 방식 / 정형 vs LLM 보강 구분 marker) 가 매듭 진입 후 <strong>8 axis 로 확장</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>reservation (골격)</th>
+<th>1차 design (본 매듭)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>chip 시각화 방식 (색·아이콘·텍스트)</td>
+<td>D146 — (C) 색+아이콘+텍스트 박음</td>
+</tr>
+<tr>
+<td>정형 vs LLM 보강 구분 marker</td>
+<td>D147 — (A) sentinel 주석 박음</td>
+</tr>
+<tr>
+<td>(reservation 없음)</td>
+<td>D144 — 1차 scope (section grain)</td>
+</tr>
+<tr>
+<td>(reservation 없음)</td>
+<td>D145 — 검수 데이터 source (section metadata)</td>
+</tr>
+<tr>
+<td>(reservation 없음)</td>
+<td>D148 — chip 위치 본문 (margin 줄 끝)</td>
+</tr>
+<tr>
+<td>(reservation 없음)</td>
+<td>D149 — chip 위치 표지 (표지 상단 큰 chip 박스)</td>
+</tr>
+<tr>
+<td>(reservation 없음)</td>
+<td>D150 — fallback 경고 (산출물 본문 상단 callout)</td>
+</tr>
+<tr>
+<td>(reservation 없음)</td>
+<td>D151 — 검수 actions (read-only 1차)</td>
+</tr>
+</tbody>
+</table>
+<p>§ 3.3 (D128~D135) / § 3.5 (D136~D143) 패턴 답습 — reservation 초과는 정상.</p>
+<h3 id="1-2-검수-ux-의-본질">1.2 검수 UX 의 본질</h3>
+<p>산출물 파일이 검수자에게 전달되는 상황 — 검수자가 산출물 보면서 다음을 알아야 함:</p>
+<ul>
+<li><strong>어디부터 봐야 하나</strong> — 정형 truth (HIGH) 는 코드 AST 추출 = 검수 skip 가능. LLM 보강 (MED) 부터 <em>우선</em> 검수 흐름 자연.</li>
+<li><strong>얼마나 의심해야 하나</strong> — confidence grain 별 (HIGH/MED/LOW) + LLM fallback 여부.</li>
+<li><strong>어떤 endpoint 가 문제</strong> — § 3.5 묶음 호출 시 8 endpoint 중 어느 산출물이 fallback 발생.</li>
+</ul>
+<p>§ 3.5 event 의 <code>confidence_summary</code> = endpoint 단위 (HIGH/MED/LOW count + llm_fallback_used). 본 매듭이 <em>fine-grained</em> 화 — section 단위 metadata 박음. 8 endpoint × N section = 검수자 입장에서 chip 따라 <em>어느 section</em> 부터 볼지 시각 신호.</p>
+<h3 id="1-3-3-5-event-자산-axis-1-b-section-grain-박힘">1.3 § 3.5 event 자산 + axis 1 (B) section grain 박힘</h3>
+<p>§ 3.5 D141 박힌 event 의 <code>confidence_summary</code> = endpoint 단위. 본 매듭 D144 (B) 박힘 = section 단위 = <em>1단계 fine-grained</em> 화. sentence 단위 (C) 미박음 (환각 위험 ↑ + W8~W15 LLM 호출 코드 모두 변경).</p>
+<p>section 단위 = ai-service 가 W8~W15 markdown 생성 시 <strong>heading 별 metadata</strong> 박음. 박는 방식:</p>
+<ul>
+<li>정형 영역 (코드 AST 추출) → confidence=HIGH 자동 (heuristic, 무조건)</li>
+<li>LLM description 영역 (W8~W13 화이트리스트) → validate 통과 시 MED, 실패 시 LOW</li>
+<li>W14/W15 LLM 영역 (test body / risk_level) → 검증 결과별 (parse 통과 = MED, 실패 = LOW)</li>
+</ul>
+<p>환각 영역 0 — <em>정형/LLM 분리는 기존 화이트리스트 패턴 답습</em> (W5/W8/W9/W10/W11/W12/W13 정신 일관).</p>
+<h3 id="1-4-8-axis-컨펌-2026-05-24">1.4 8 axis 컨펌 (2026-05-24)</h3>
+<p>mock html 3개 (<code>axis1_scope_mock.html</code> 3 옵션 / <code>axis3_chip_style_mock.html</code> 3 옵션 + 색맹 a11y grayscale / <code>axis5_position_mock.html</code> 4 옵션) 시각화 후 사용자 컨펌:</p>
+<table>
+<thead>
+<tr>
+<th>axis</th>
+<th>결정</th>
+<th>D#</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 — 1차 scope</td>
+<td>(B) 표지 + 본문 inline chip (section grain)</td>
+<td>D144</td>
+</tr>
+<tr>
+<td>2 — 검수 데이터 source</td>
+<td>(B) section 단위 (heading 별 metadata)</td>
+<td>D145</td>
+</tr>
+<tr>
+<td>3 — chip 시각화 방식</td>
+<td>(C) 색+아이콘+텍스트 (HIGH/MED/LOW)</td>
+<td>D146</td>
+</tr>
+<tr>
+<td>4 — 정형 vs LLM 보강 marker</td>
+<td>(A) sentinel 주석 <code>&lt;!-- llm:section confidence=med --&gt;</code></td>
+<td>D147</td>
+</tr>
+<tr>
+<td>5 — chip 위치 (본문)</td>
+<td>(B) margin 줄 끝 (오른쪽 margin chip)</td>
+<td>D148</td>
+</tr>
+<tr>
+<td>6 — chip 위치 (표지)</td>
+<td>(A) 표지 상단 큰 chip 박스</td>
+<td>D149</td>
+</tr>
+<tr>
+<td>7 — fallback 경고</td>
+<td>(A) 산출물 본문 상단 callout</td>
+<td>D150</td>
+</tr>
+<tr>
+<td>8 — 검수 actions</td>
+<td>(A) read-only 1차 (chip 만 표시)</td>
+<td>D151</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="2-d144-1차-scope-section-grain">§ 2 D144 — 1차 scope (section grain)</h2>
+<p><strong>박힘</strong>: (B) 표지 + 본문 inline chip (section grain).</p>
+<h3 id="2-1-옵션-비교">2.1 옵션 비교</h3>
+<table>
+<thead>
+<tr>
+<th>옵션</th>
+<th>grain</th>
+<th>코드 변경</th>
+<th>환각 위험</th>
+<th>검수 가치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(A) 표지/footer chip 만</td>
+<td>endpoint</td>
+<td>UI 측만 (§ 3.5 event 직접 활용)</td>
+<td>0</td>
+<td>너무 거칠 — 본문에서 <em>어디부터</em> 검수할지 신호 없음</td>
+</tr>
+<tr>
+<td>(B) 표지 + 본문 inline</td>
+<td>section (heading 단위)</td>
+<td>ai-service + UI</td>
+<td>0 (정형/LLM 분리는 기존 화이트리스트)</td>
+<td>section 단위 정확한 검수 우선순위</td>
+</tr>
+<tr>
+<td>(C) 표지 + 본문 + sentinel</td>
+<td>sentence (LLM 응답 안 sentinel)</td>
+<td>W8~W15 LLM 호출 코드 모두</td>
+<td>↑ (LLM 이 sentinel 잘못 박음)</td>
+<td>최대 fine-grained, 노이즈 큼</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2-2-section-grain-본질">2.2 section grain 본질</h3>
+<p>1 산출물 = N section (markdown heading H2/H3). 각 section 의 confidence = 그 section 내부의 <em>정형/LLM 비중</em> 종합.</p>
+<p>예시 — ERD 산출물의 section 별 confidence:</p>
+<table>
+<thead>
+<tr>
+<th>section</th>
+<th>grain</th>
+<th>confidence</th>
+<th>근거</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>## 개요</code></td>
+<td>heading</td>
+<td>HIGH</td>
+<td>정형 truth (entity count + relationship count)</td>
+</tr>
+<tr>
+<td><code>## 전체 ERD</code></td>
+<td>heading</td>
+<td>HIGH</td>
+<td>Mermaid erDiagram (W3 JPA AST)</td>
+</tr>
+<tr>
+<td><code>## Entity 상세</code></td>
+<td>heading</td>
+<td>HIGH</td>
+<td>section 자체는 정형 — 내부 entity 들이 각자 confidence</td>
+</tr>
+<tr>
+<td><code>### User</code></td>
+<td>sub-heading</td>
+<td>HIGH</td>
+<td>JPA <code>@Entity</code> annotation + 컬럼 표</td>
+</tr>
+<tr>
+<td><code>### Order</code></td>
+<td>sub-heading</td>
+<td>MED</td>
+<td>description LLM 보강 (validate 통과)</td>
+</tr>
+</tbody>
+</table>
+<p>heading 옆 1 chip = section <em>전체</em> 의 confidence. 사용자가 본문 깊이 안 들어가도 section 단위 정합성 신호 인지.</p>
+<hr />
+<h2 id="3-d145-검수-데이터-source-section-metadata">§ 3 D145 — 검수 데이터 source (section metadata)</h2>
+<p><strong>박힘</strong>: (B) section 단위 (heading 별 metadata).</p>
+<h3 id="3-1-ai-service-측-변경">3.1 ai-service 측 변경</h3>
+<p>W8~W15 의 markdown 생성 시 <em>각 heading 직전</em> 에 sentinel comment 박음. 책임 = ai-service <code>services/spec/*</code> + <code>services/dev/*</code>.</p>
+<p>박는 방식 (예: W9 ERD):</p>
+<pre><code class="language-python">def render_erd_markdown(erd_spec: ErdSpec) -&gt; str:
+    lines = []
+    lines.append(_section_marker(&quot;section&quot;, confidence=&quot;high&quot;, source=&quot;formal&quot;))
+    lines.append(&quot;## 개요&quot;)
+    lines.append(f&quot;본 ERD 는 {erd_spec.domain} 의 entity 관계를 정의합니다...&quot;)
+
+    lines.append(_section_marker(&quot;section&quot;, confidence=&quot;high&quot;, source=&quot;formal&quot;))
+    lines.append(&quot;## 전체 ERD&quot;)
+    lines.append(&quot;```mermaid&quot;)
+    lines.append(erd_spec.mermaid)
+    lines.append(&quot;```&quot;)
+
+    lines.append(_section_marker(&quot;section&quot;, confidence=&quot;high&quot;, source=&quot;formal&quot;))
+    lines.append(&quot;## Entity 상세&quot;)
+    for entity in erd_spec.entities:
+        conf = &quot;med&quot; if entity.description else &quot;high&quot;
+        lines.append(_section_marker(&quot;subsection&quot;, confidence=conf,
+                                      source=&quot;llm&quot; if entity.description else &quot;formal&quot;))
+        lines.append(f&quot;### {entity.name}&quot;)
+        if entity.description:
+            lines.append(entity.description)
+        lines.append(_render_column_table(entity.columns))
+
+    return &quot;\n&quot;.join(lines)
+</code></pre>
+<p><code>_section_marker</code> 가 sentinel 주석 박음 (D147 spec). confidence 매핑:</p>
+<table>
+<thead>
+<tr>
+<th>section 영역</th>
+<th>confidence</th>
+<th>source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>heading + 정형 표 (컬럼/관계/메서드 등 AST 추출)</td>
+<td>HIGH</td>
+<td>formal</td>
+</tr>
+<tr>
+<td>description 문장 (validate 통과 LLM 영역)</td>
+<td>MED</td>
+<td>llm</td>
+</tr>
+<tr>
+<td>validate 실패 / LLM timeout / 정형 vs LLM 모순 (fallback)</td>
+<td>LOW</td>
+<td>fallback</td>
+</tr>
+<tr>
+<td>W14 test body / W15 risk_level rationale (LLM 영역)</td>
+<td>MED (parse OK) / LOW (parse 실패)</td>
+<td>llm</td>
+</tr>
+</tbody>
+</table>
+<h3 id="3-2-endpoint-별-section-분포-운영-측정-input">3.2 endpoint 별 section 분포 (운영 측정 input)</h3>
+<table>
+<thead>
+<tr>
+<th>endpoint</th>
+<th>정형 section</th>
+<th>LLM section</th>
+<th>fallback 영역</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W8 API 명세</td>
+<td>개요/Controller 목록/엔드포인트 표</td>
+<td>description (controller·method 별)</td>
+<td>LLM timeout</td>
+</tr>
+<tr>
+<td>W9 ERD</td>
+<td>개요/전체 ERD/Entity 목록</td>
+<td>entity description / relationship description</td>
+<td>validate (max 30자 명사구) 실패</td>
+</tr>
+<tr>
+<td>W10 테이블</td>
+<td>개요/테이블 목록/컬럼 표</td>
+<td>column description / table description</td>
+<td>validate (max 50자 / 80자) 실패</td>
+</tr>
+<tr>
+<td>W11 CRUD</td>
+<td>개요/매트릭스/cell 상세</td>
+<td>(정형 only, LLM description 없음)</td>
+<td>confidence 휴리스틱 계산</td>
+</tr>
+<tr>
+<td>W12 시퀀스</td>
+<td>개요/Mermaid/chain edge</td>
+<td>message label (LLM)</td>
+<td>validate (PascalCase/Mermaid keyword) 실패</td>
+</tr>
+<tr>
+<td>W13 컴포넌트</td>
+<td>개요/매트릭스/컴포넌트 상세</td>
+<td>component description</td>
+<td>validate (max 50자 / 명사구 동사 종결) 실패</td>
+</tr>
+<tr>
+<td>W14 단위 테스트</td>
+<td>target signature/Mockito setup</td>
+<td>test body + assertion + scenario</td>
+<td>parse 실패 (D70 backend syntax 검증)</td>
+</tr>
+<tr>
+<td>W15 영향 분석</td>
+<td>callers BFS chain/cross-domain flag</td>
+<td>risk_level enum + rationale</td>
+<td>LLM timeout / enum 강제 실패</td>
+</tr>
+</tbody>
+</table>
+<h3 id="3-3-confidence_summary-합산-3-5-event-일관">3.3 confidence_summary 합산 (§ 3.5 event 일관)</h3>
+<p>§ 3.5 event 의 <code>confidence_summary</code> = endpoint 단위 종합 = <code>{high: N, medium: N, low: N}</code> count. <strong>본 매듭이 ai-service 측에서 <em>section 단위로 박은 후 endpoint 단위로 합산</em> 하는 layer 박음</strong> — § 3.5 event 박는 코드 위에서 <code>_count_confidences(sections)</code> util 호출.</p>
+<pre><code class="language-python">def count_confidences(markdown: str) -&gt; ConfidenceSummary:
+    &quot;&quot;&quot;sentinel marker 파싱 후 confidence count 합산.&quot;&quot;&quot;
+    sections = parse_sentinel_markers(markdown)  # D147 parser
+    return ConfidenceSummary(
+        high=sum(1 for s in sections if s.confidence == &quot;high&quot;),
+        medium=sum(1 for s in sections if s.confidence == &quot;med&quot;),
+        low=sum(1 for s in sections if s.confidence == &quot;low&quot;),
+    )
+</code></pre>
+<p>§ 3.5 event 의 <code>confidence_summary</code> 박는 위치 = endpoint 완료 시 한번 — 본 util 호출.</p>
+<hr />
+<h2 id="4-d146-chip-시각화-색-아이콘-텍스트">§ 4 D146 — chip 시각화 (색+아이콘+텍스트)</h2>
+<p><strong>박힘</strong>: (C) 색+아이콘+텍스트.</p>
+<h3 id="4-1-옵션-비교">4.1 옵션 비교</h3>
+<table>
+<thead>
+<tr>
+<th>옵션</th>
+<th>encoding</th>
+<th>접근성</th>
+<th>screen reader</th>
+<th>1차 채택</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(A) 색만</td>
+<td>색 only</td>
+<td>색맹 차단 (한국 남성 5%)</td>
+<td>✗ &quot;H/M/L&quot; 약자 모호</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>(B) 색+아이콘</td>
+<td>색 + 형태 (lucide check/alert/x)</td>
+<td>색 + 형태 dual</td>
+<td>△ aria-label 박아야</td>
+<td>❌ — SI 컨텍스트 친화 약함</td>
+</tr>
+<tr>
+<td>(C) 색+아이콘+텍스트</td>
+<td>triple encoding</td>
+<td>완전 접근성</td>
+<td>✓ &quot;HIGH/MED/LOW&quot; 명확</td>
+<td>✅</td>
+</tr>
+</tbody>
+</table>
+<p>SI 검수자 환경 다양 (정부 산하 기관 = 다양한 OS/접근성 요구) → (C) triple encoding 보수적 안전.</p>
+<h3 id="4-2-chip-디자인-spec">4.2 chip 디자인 spec</h3>
+<p>W16 UI MVP 의 zinc/violet 톤 + lucide 아이콘 자산 그대로 활용.</p>
+<table>
+<thead>
+<tr>
+<th>chip</th>
+<th>색</th>
+<th>아이콘 (lucide)</th>
+<th>텍스트</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HIGH</td>
+<td>green-100 bg / green-700 text / green-500 border</td>
+<td><code>check</code></td>
+<td>&quot;HIGH&quot;</td>
+</tr>
+<tr>
+<td>MED</td>
+<td>amber-100 bg / amber-700 text / amber-500 border</td>
+<td><code>alert-triangle</code></td>
+<td>&quot;MED&quot;</td>
+</tr>
+<tr>
+<td>LOW</td>
+<td>red-100 bg / red-700 text / red-500 border</td>
+<td><code>x-circle</code></td>
+<td>&quot;LOW&quot;</td>
+</tr>
+</tbody>
+</table>
+<p>CSS spec:</p>
+<pre><code class="language-css">.chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 5px;
+  font-size: 11px; font-weight: 600;
+  border: 1px solid transparent;
+  font-family: &quot;Inter&quot;, system-ui, sans-serif;
+}
+.chip.high { background: var(--green-100); color: var(--green-700); border-color: var(--green-500); }
+.chip.med  { background: var(--amber-100); color: var(--amber-700); border-color: var(--amber-500); }
+.chip.low  { background: var(--red-100); color: var(--red-700); border-color: var(--red-500); }
+</code></pre>
+<p>axis 3 mock html (<code>axis3_chip_style_mock.html</code>) 의 옵션 C spec 박힘 — 그 디자인 그대로 구현.</p>
+<h3 id="4-3-aria-screen-reader">4.3 ARIA + screen reader</h3>
+<pre><code class="language-html">&lt;span class=&quot;chip med&quot; role=&quot;status&quot; aria-label=&quot;검수 신뢰도: 중간, LLM 보강 영역&quot;&gt;
+  &lt;svg aria-hidden=&quot;true&quot;&gt;...&lt;/svg&gt;
+  MED
+&lt;/span&gt;
+</code></pre>
+<ul>
+<li><code>role=&quot;status&quot;</code> — screen reader 가 chip 인지</li>
+<li><code>aria-label</code> — 색·아이콘 안 보여도 의미 전달</li>
+<li><code>aria-hidden</code> on svg — 아이콘은 장식, 의미는 텍스트로</li>
+</ul>
+<hr />
+<h2 id="5-d147-sentinel-marker-형식">§ 5 D147 — sentinel marker 형식</h2>
+<p><strong>박힘</strong>: (A) sentinel 주석.</p>
+<h3 id="5-1-옵션-비교">5.1 옵션 비교</h3>
+<table>
+<thead>
+<tr>
+<th>옵션</th>
+<th>marker</th>
+<th>markdown 호환</th>
+<th>Export 호환</th>
+<th>1차 채택</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(A) sentinel 주석</td>
+<td><code>&lt;!-- llm:section confidence=med source=llm --&gt;</code></td>
+<td>✓ markdown native (github/notion/외부 도구)</td>
+<td>§ 3.2 변환 시 marker 인식 → chip 렌더</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>(B) 별 메타 컬럼</td>
+<td>section 별 메타 표 박음</td>
+<td>표 깨짐 (정형 표 vs 메타 표 혼동)</td>
+<td>표 추가 변환</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>(C) DOM annotation</td>
+<td>UI 변환 시점에만 data-attr 박음</td>
+<td>markdown native 0</td>
+<td>Export 미작동 (<code>.docx</code> 등에서 안 보임)</td>
+<td>❌</td>
+</tr>
+</tbody>
+</table>
+<h3 id="5-2-sentinel-marker-syntax">5.2 sentinel marker syntax</h3>
+<pre><code class="language-html">&lt;!-- llm:section confidence=high source=formal --&gt;
+## 개요
+
+&lt;!-- llm:section confidence=med source=llm --&gt;
+### Order
+주문 정보를 저장합니다. User 와 N:1 관계.
+
+&lt;!-- llm:section confidence=low source=fallback --&gt;
+### Payment
+(LLM fallback — description 미생성)
+</code></pre>
+<p><strong>parser spec</strong>:</p>
+<pre><code class="language-python">SENTINEL_REGEX = re.compile(
+    r'&lt;!--\s*llm:(?P&lt;kind&gt;section|subsection)'
+    r'\s+confidence=(?P&lt;conf&gt;high|med|low)'
+    r'\s+source=(?P&lt;src&gt;formal|llm|fallback)'
+    r'\s*--&gt;'
+)
+
+class SectionMarker(BaseModel):
+    kind: Literal[&quot;section&quot;, &quot;subsection&quot;]
+    confidence: Literal[&quot;high&quot;, &quot;med&quot;, &quot;low&quot;]
+    source: Literal[&quot;formal&quot;, &quot;llm&quot;, &quot;fallback&quot;]
+    line_no: int  # markdown 안 line 번호
+
+def parse_sentinel_markers(markdown: str) -&gt; list[SectionMarker]:
+    return [
+        SectionMarker(kind=m.group(&quot;kind&quot;), confidence=m.group(&quot;conf&quot;),
+                       source=m.group(&quot;src&quot;),
+                       line_no=markdown[:m.start()].count(&quot;\n&quot;) + 1)
+        for m in SENTINEL_REGEX.finditer(markdown)
+    ]
+</code></pre>
+<h3 id="5-3-marker-박는-위치-rule">5.3 marker 박는 위치 rule</h3>
+<ul>
+<li><strong>각 heading 직전 1 marker</strong> — heading H2/H3 단위 자연 (H4 이하는 미박음 — section grain 너무 fine)</li>
+<li><strong>marker → heading 매핑</strong> = marker 다음 첫 heading</li>
+<li><strong>marker 누락 시</strong> = confidence 미표시 (chip 안 박힘) — 검수자에게 <em>해당 section 은 신호 없음</em> 의미</li>
+</ul>
+<h3 id="5-4-export-변환-호환성-3-2-d123">5.4 Export 변환 호환성 (§ 3.2 D123)</h3>
+<p>§ 3.2 의 <code>.docx</code> 변환 (markdown-it-py AST → python-docx) 시 sentinel comment 가 AST 의 <code>html_inline</code> 토큰으로 들어옴 — 변환 layer 가 인식해서 chip 박음:</p>
+<pre><code class="language-python"># § 3.2 markdown-it-py renderer 확장
+def render_html_inline(token, env):
+    match = SENTINEL_REGEX.match(token.content)
+    if match:
+        env.setdefault(&quot;pending_chip&quot;, []).append(SectionMarker.from_match(match))
+        return &quot;&quot;  # sentinel 자체는 출력 X
+    return token.content
+
+def render_heading_open(token, env):
+    chip = env.pop(&quot;pending_chip&quot;, [])
+    # heading 옆에 chip 박는 python-docx run 추가
+    ...
+</code></pre>
+<p><code>.xlsx</code> / <code>.ppt</code> 변환은 정형 데이터 직접 매핑 (§ 3.2 D123) — sentinel 미사용, ai-service 가 <code>ConfidenceSummary</code> 데이터를 직접 박음.</p>
+<p><code>.md</code> 변환 (pass-through) = sentinel 그대로 보존 — UI 측 markdown renderer 가 chip 렌더 (§ 6).</p>
+<hr />
+<h2 id="6-d148-chip-위치-본문-margin-줄-끝">§ 6 D148 — chip 위치 (본문, margin 줄 끝)</h2>
+<p><strong>박힘</strong>: (B) margin 줄 끝.</p>
+<h3 id="6-1-옵션-비교-axis-5-mock-박힘">6.1 옵션 비교 (axis 5 mock 박힘)</h3>
+<table>
+<thead>
+<tr>
+<th>옵션</th>
+<th>noise</th>
+<th>검수 정확도</th>
+<th>Export 호환</th>
+<th>1차 채택</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(A) inline (문장 끝)</td>
+<td>높음 (표 셀까지 침투)</td>
+<td>매우 높음</td>
+<td>✓</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>(B) margin 줄 끝</td>
+<td>낮음</td>
+<td>높음</td>
+<td>✓ (.docx margin 또는 본문 우측)</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>(C) floating panel sidebar</td>
+<td>매우 낮음</td>
+<td>중간 (1단계 거침)</td>
+<td>✗ Export 미작동</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>(D) hover tooltip</td>
+<td>매우 낮음</td>
+<td>낮음 (발견성 ↓↓)</td>
+<td>✗ touch/Export 미작동</td>
+<td>❌</td>
+</tr>
+</tbody>
+</table>
+<h3 id="6-2-ui-측-구현-확장">6.2 UI 측 구현 (<code>Markdown.tsx</code> 확장)</h3>
+<p>react-markdown 의 <code>components</code> 옵션으로 heading custom renderer 박음:</p>
+<pre><code class="language-tsx">function Heading({ level, children, node }: HeadingProps) {
+  const chip = useChipForHeading(node);  // sentinel marker → chip 매핑
+  const HTag = `h${level}` as const;
+  return (
+    &lt;div className=&quot;heading-row&quot;&gt;
+      &lt;HTag&gt;{children}&lt;/HTag&gt;
+      {chip &amp;&amp; &lt;ConfidenceChip {...chip} /&gt;}
+    &lt;/div&gt;
+  );
+}
+
+// CSS
+.heading-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 16px;
+}
+.heading-row .chip { justify-self: end; }
+</code></pre>
+<p><code>useChipForHeading</code> hook = react-markdown rehype plugin 으로 sentinel comment 박힌 직후 heading 의 props 에 chip data 박음.</p>
+<h3 id="6-3-export-변환-3-2-답습">6.3 <code>.docx</code> Export 변환 (§ 3.2 답습)</h3>
+<p>python-docx 의 <code>Paragraph</code> + tab 으로 우측 정렬 chip 박음:</p>
+<pre><code class="language-python">def add_heading_with_chip(doc, text, level, chip_data):
+    para = doc.add_heading(text, level)
+    if chip_data:
+        # tab right-align + chip text run
+        para.paragraph_format.tab_stops.add_tab_stop(
+            width=Inches(6.0), alignment=WD_TAB_ALIGNMENT.RIGHT)
+        run = para.add_run(f&quot;\t[{chip_data.confidence.upper()}]&quot;)
+        run.font.color.rgb = CHIP_COLORS[chip_data.confidence]
+        run.font.size = Pt(9)
+        run.font.bold = True
+</code></pre>
+<p><code>.docx</code> 는 SVG 아이콘 박기 부담 ↑ → 텍스트만 (<code>[HIGH]</code> / <code>[MED]</code> / <code>[LOW]</code>) + 색. § 3.4 footer chip 박힘 패턴 답습.</p>
+<h3 id="6-4-phase-2-부채-responsive">6.4 Phase 2 부채 — responsive</h3>
+<p>모바일 좁은 화면에선 margin chip 보일 자리 없음 → 자동 inline 전환 (CSS media query). 1차 = 데스크탑 친화 (PC 검수가 SI 표준 환경).</p>
+<hr />
+<h2 id="7-d149-chip-위치-표지-표지-상단-큰-chip-박스">§ 7 D149 — chip 위치 (표지, 표지 상단 큰 chip 박스)</h2>
+<p><strong>박힘</strong>: (A) 표지 상단 큰 chip 박스.</p>
+<h3 id="7-1-3-4-footer-메타와-위치-분리">7.1 § 3.4 footer 메타와 위치 분리</h3>
+<table>
+<thead>
+<tr>
+<th>위치</th>
+<th>역할</th>
+<th>chip 크기</th>
+<th>grain</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>표지 상단</strong> (§ 3.6 본 매듭)</td>
+<td><em>우선순위</em> 신호 (검수자 첫 인상)</td>
+<td>큰 chip (font 14px)</td>
+<td>endpoint 종합</td>
+</tr>
+<tr>
+<td><strong>본문 heading 옆</strong> (§ 3.6 본 매듭)</td>
+<td><em>위치</em> 신호 (어느 section 의심)</td>
+<td>작은 chip (font 11px)</td>
+<td>section</td>
+</tr>
+<tr>
+<td><strong>footer 메타</strong> (§ 3.4 D124 박힘)</td>
+<td><em>발견</em> 메타 (생성 정보)</td>
+<td>작은 chip (font 10px)</td>
+<td>endpoint 종합 (요약)</td>
+</tr>
+</tbody>
+</table>
+<p>표지 상단 큰 chip = <em>우선순위 신호</em>. 검수자 산출물 펼치자마자 보임 — &quot;이 산출물은 HIGH 4, MED 1, LOW 0&quot; → MED 1개 부터 우선 검수.</p>
+<h3 id="7-2-표지-chip-박스-spec">7.2 표지 chip 박스 spec</h3>
+<pre><code class="language-html">&lt;div class=&quot;cover-chips-box&quot;&gt;
+  &lt;div class=&quot;cover-chips-label&quot;&gt;검수 신호&lt;/div&gt;
+  &lt;div class=&quot;cover-chips&quot;&gt;
+    &lt;span class=&quot;chip-large high&quot;&gt;
+      &lt;svg&gt;check&lt;/svg&gt; HIGH &lt;span class=&quot;count&quot;&gt;4&lt;/span&gt;
+    &lt;/span&gt;
+    &lt;span class=&quot;chip-large med&quot;&gt;
+      &lt;svg&gt;alert&lt;/svg&gt; MED &lt;span class=&quot;count&quot;&gt;1&lt;/span&gt;
+    &lt;/span&gt;
+    &lt;span class=&quot;chip-large low&quot;&gt;
+      &lt;svg&gt;x&lt;/svg&gt; LOW &lt;span class=&quot;count&quot;&gt;0&lt;/span&gt;
+    &lt;/span&gt;
+    &lt;span class=&quot;chip-large fallback&quot;&gt;
+      fallback 0%
+    &lt;/span&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+</code></pre>
+<ul>
+<li>위치 = 표지 page 의 <em>제목 직후</em> (§ 3.4 표지 spec 일관)</li>
+<li>chip 크기 = font 14px (heading 옆 11px 의 1.3 배)</li>
+<li>4번째 chip = <code>llm_fallback_used</code> 율 (§ 3.5 event 의 <code>llm_fallback_used</code> boolean → endpoint 별 평균 또는 단일 endpoint 일 시 0%/100%)</li>
+</ul>
+<p>axis 1 mock (<code>axis1_scope_mock.html</code>) 의 표지 디자인 그대로 — 옵션 B 의 cover chip 박스 spec.</p>
+<h3 id="7-3-export-변환">7.3 <code>.docx</code> Export 변환</h3>
+<p>§ 3.4 D127 박힌 <code>.docx</code> 표지 page (제목 + 메타 표 + chip 박스) 패턴 — § 3.4 의 표 5 row 직후에 chip 박스 행 추가. 자세히는 § 3.2 D123 의 <code>.docx</code> 매핑 layer 가 ConfidenceSummary 박을 위치 갖고 있음.</p>
+<hr />
+<h2 id="8-d150-fallback-경고-산출물-본문-상단-callout">§ 8 D150 — fallback 경고 (산출물 본문 상단 callout)</h2>
+<p><strong>박힘</strong>: (A) 산출물 본문 상단 callout.</p>
+<h3 id="8-1-옵션-비교">8.1 옵션 비교</h3>
+<table>
+<thead>
+<tr>
+<th>옵션</th>
+<th>위치</th>
+<th>Export 호환</th>
+<th>검수 가치</th>
+<th>1차 채택</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(A) 본문 상단 callout</td>
+<td>산출물 안 (표지 다음, 본문 시작 전)</td>
+<td>✓ (.md/.docx 모두)</td>
+<td>외부 공유 시에도 보존</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>(B) UI 페이지 banner</td>
+<td>UI 페이지 상단</td>
+<td>✗ Export 안 보임</td>
+<td>UI 한정</td>
+<td>❌ Phase 2</td>
+</tr>
+<tr>
+<td>(C) § 3.5 event 그대로 (별 추가 X)</td>
+<td>event 만</td>
+<td>산출물 안 보임</td>
+<td>UI 한정</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>(D) (A)+(B) 둘 다</td>
+<td>본문 + UI</td>
+<td>✓</td>
+<td>가장 풍부</td>
+<td>❌ — 1차 (A) 만</td>
+</tr>
+</tbody>
+</table>
+<h3 id="8-2-callout-박는-조건">8.2 callout 박는 조건</h3>
+<p><code>llm_fallback_used == True</code> 일 때만 박음. 정상 시 미박음 (불필요 noise 회피).</p>
+<pre><code class="language-python">def maybe_add_fallback_callout(lines, generation_metadata):
+    if generation_metadata.llm_fallback_used:
+        lines.append(&quot;&quot;)
+        lines.append('&lt;!-- llm:callout severity=warning --&gt;')
+        lines.append('&gt; ⚠ **LLM fallback 발생**')
+        lines.append('&gt;')
+        lines.append('&gt; 정형 truth 만 사용 — 정형 vs LLM 모순으로 LLM 응답 폐기됨')
+        lines.append('&gt;')
+        lines.append('&gt; 우선 검수 대상: 본문의 LOW chip 박힌 section')
+        lines.append(&quot;&quot;)
+</code></pre>
+<p>markdown 의 <code>&gt;</code> blockquote 활용 — markdown native, 모든 외부 도구 호환.</p>
+<h3 id="8-3-callout-디자인-ui-측">8.3 callout 디자인 (UI 측)</h3>
+<p>react-markdown 의 <code>blockquote</code> custom renderer + sentinel <code>&lt;!-- llm:callout --&gt;</code> 인식:</p>
+<pre><code class="language-tsx">function CalloutBlockquote({ children, severity }: Props) {
+  return (
+    &lt;div className={`callout callout-${severity}`}&gt;
+      &lt;AlertTriangle aria-hidden /&gt;
+      &lt;div&gt;{children}&lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+
+// CSS — axis 3 mock 의 fallback-demo-C 디자인 답습
+.callout-warning {
+  background: var(--amber-100); color: var(--amber-700);
+  padding: 12px 14px; border-radius: 6px;
+  display: flex; gap: 10px; align-items: flex-start;
+  border-left: 3px solid var(--amber-500);
+}
+</code></pre>
+<h3 id="8-4-export-변환">8.4 <code>.docx</code> Export 변환</h3>
+<p>python-docx 의 <code>Shading</code> + border + amber 색 paragraph 박음. 아이콘은 텍스트 (<code>⚠</code>) 만 — emoji 안전 영역.</p>
+<hr />
+<h2 id="9-d151-검수-actions-read-only-1차">§ 9 D151 — 검수 actions (read-only 1차)</h2>
+<p><strong>박힘</strong>: (A) read-only 1차 (chip 만 표시).</p>
+<h3 id="9-1-옵션-비교">9.1 옵션 비교</h3>
+<table>
+<thead>
+<tr>
+<th>옵션</th>
+<th>사용자 가치</th>
+<th>분량</th>
+<th>1차 채택</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(A) read-only (chip 만)</td>
+<td>검수 시각화 1차 가치 검증</td>
+<td>~1050줄</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>(B) 코멘트 박기 (사이드바 thread)</td>
+<td>검수자 협업 (반려 사유 명시)</td>
+<td>+ ~800줄 (코멘트 DB + UI thread)</td>
+<td>❌ Phase 2</td>
+</tr>
+<tr>
+<td>(C) 승인·반려 흐름</td>
+<td>결재 흐름 (조직 절차)</td>
+<td>+ ~1500줄 (워크플로우 + 알림 + 권한)</td>
+<td>❌ Phase 2</td>
+</tr>
+</tbody>
+</table>
+<h3 id="9-2-1차-시각화-만">9.2 1차 = <em>시각화</em> 만</h3>
+<p>본 매듭의 본질 = &quot;검수자가 어디부터 봐야 하나&quot; 명확화 — <em>시각화</em> 자체. <em>action</em> 은 운영 검증 후 가치 측정 자연.</p>
+<p>운영 측정 input:</p>
+<ul>
+<li>검수자가 <em>MED chip 박힌 section</em> 의 description 을 <em>실제 어떤 정확도</em> 로 잡아내나? (정성 측정)</li>
+<li>LLM fallback callout 보고 <em>실제 검수 흐름</em> 어떻게 바뀌나? (사용자 abort/재실행 패턴)</li>
+<li>chip 미박힌 section (sentinel 누락) 발견 빈도</li>
+</ul>
+<p>이 측정값이 (B) 코멘트 / (C) 결재 흐름 의 가치 검증 input.</p>
+<h3 id="9-3-phase-2-actions-후보">9.3 Phase 2 actions 후보</h3>
+<ul>
+<li><strong>코멘트 박기</strong> — chip 클릭 → 코멘트 input → backend <code>comments</code> 테이블 (artifact_id + section_id + user + text + timestamp). 다른 검수자가 코멘트 thread 추적</li>
+<li><strong>승인/반려</strong> — workflow state machine (draft / in_review / approved / rejected). 권한 layer (검수자 vs 작성자)</li>
+<li><strong>수정 요청</strong> — 반려 시 <em>어느 section</em> 어떤 수정 요청인지 markdown 안 inline 코멘트</li>
+<li><strong>diff 가시화</strong> — § 3.7 D86 archive 와 묶임 — 이전 버전 vs 현재 버전 검수 변경 추적</li>
+</ul>
+<hr />
+<h2 id="10-schema-spec">§ 10 schema spec</h2>
+<h3 id="10-1-ai-service-측-markdown-생성-sentinel-박음">10.1 ai-service 측 (markdown 생성 + sentinel 박음)</h3>
+<pre><code class="language-python"># ai_helper_ai/schemas/review.py
+class SectionMarker(BaseModel):
+    kind: Literal[&quot;section&quot;, &quot;subsection&quot;]
+    confidence: Literal[&quot;high&quot;, &quot;med&quot;, &quot;low&quot;]
+    source: Literal[&quot;formal&quot;, &quot;llm&quot;, &quot;fallback&quot;]
+    line_no: int
+
+class CalloutMarker(BaseModel):
+    severity: Literal[&quot;warning&quot;, &quot;info&quot;, &quot;error&quot;]
+    line_no: int
+
+class ConfidenceSummary(BaseModel):  # § 3.5 event 일관
+    high: int = 0
+    medium: int = 0
+    low: int = 0
+
+def render_section_marker(confidence: str, source: str, kind: str = &quot;section&quot;) -&gt; str:
+    return f&quot;&lt;!-- llm:{kind} confidence={confidence} source={source} --&gt;&quot;
+
+def parse_sentinel_markers(markdown: str) -&gt; list[SectionMarker]:
+    ...
+
+def parse_callout_markers(markdown: str) -&gt; list[CalloutMarker]:
+    ...
+
+def count_confidences(markdown: str) -&gt; ConfidenceSummary:
+    sections = parse_sentinel_markers(markdown)
+    return ConfidenceSummary(
+        high=sum(1 for s in sections if s.confidence == &quot;high&quot;),
+        medium=sum(1 for s in sections if s.confidence == &quot;med&quot;),
+        low=sum(1 for s in sections if s.confidence == &quot;low&quot;),
+    )
+</code></pre>
+<h3 id="10-2-3-5-event-의-박는-위치">10.2 § 3.5 event 의 <code>confidence_summary</code> 박는 위치</h3>
+<p>§ 3.5 D141 의 <code>endpoint_completed</code> event payload 의 <code>confidence_summary</code> 필드 = 본 매듭의 <code>count_confidences(markdown)</code> 결과. ai-service <code>bundle_service.run_one_endpoint(ep)</code> 안에서 markdown 생성 직후 호출:</p>
+<pre><code class="language-python">async def run_one_endpoint(ep) -&gt; EndpointResult:
+    markdown = await generate_markdown(ep)  # W8~W15 각각의 service 호출
+    confidence = count_confidences(markdown)
+    return EndpointResult(
+        markdown=markdown,
+        confidence_summary=confidence,  # § 3.5 event 박힘
+        llm_fallback_used=detect_fallback(markdown),
+    )
+</code></pre>
+<h3 id="10-3-ui-측-확장">10.3 UI 측 (<code>Markdown.tsx</code> 확장)</h3>
+<pre><code class="language-tsx">// rehype plugin — sentinel comment 인식 + 다음 heading 의 props 에 chip data 박음
+function rehypeSentinelChips() {
+  return (tree: Root) =&gt; {
+    visit(tree, &quot;raw&quot;, (node, index, parent) =&gt; {
+      const match = SENTINEL_REGEX.exec(node.value);
+      if (!match) return;
+      // 다음 heading element 찾아 chip data 박음
+      for (let i = index + 1; i &lt; parent.children.length; i++) {
+        const next = parent.children[i];
+        if (isHeading(next)) {
+          next.data = next.data || {};
+          next.data.hProperties = next.data.hProperties || {};
+          next.data.hProperties[&quot;data-chip-confidence&quot;] = match.groups.conf;
+          next.data.hProperties[&quot;data-chip-source&quot;] = match.groups.src;
+          break;
+        }
+      }
+    });
+  };
+}
+
+// react-markdown 사용
+&lt;ReactMarkdown
+  rehypePlugins={[rehypeSentinelChips, rehypeRaw]}
+  components={{
+    h2: HeadingWithChip(&quot;h2&quot;),
+    h3: HeadingWithChip(&quot;h3&quot;),
+    blockquote: CalloutBlockquote,
+  }}
+&gt;
+  {markdown}
+&lt;/ReactMarkdown&gt;
+</code></pre>
+<h3 id="10-4-표지-chip-박스-ui-export-공통-데이터">10.4 표지 chip 박스 (UI + Export 공통 데이터)</h3>
+<pre><code class="language-python">class CoverChipBox(BaseModel):
+    confidence_summary: ConfidenceSummary
+    llm_fallback_used: bool
+    fallback_rate: float = 0.0  # § 3.5 묶음 시 endpoint 별 평균
+</code></pre>
+<p>UI 측 = <code>&lt;CoverChipBox&gt;</code> React 컴포넌트. Export 측 = python-docx 의 표지 page 박는 layer 가 같은 데이터 받음.</p>
+<hr />
+<h2 id="11-구현-분량-예상">§ 11 구현 분량 예상</h2>
+<table>
+<thead>
+<tr>
+<th>모듈</th>
+<th>신규/수정</th>
+<th>분량</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ai-service <code>schemas/review.py</code> — SectionMarker / CalloutMarker / ConfidenceSummary / parser / count_confidences</td>
+<td>신규 ~80 줄</td>
+<td>80</td>
+</tr>
+<tr>
+<td>ai-service <code>services/spec/*</code> + <code>services/dev/*</code> — W8~W15 markdown 생성 시 sentinel 박음 (8 endpoint × ~25 줄)</td>
+<td>수정 ~200 줄</td>
+<td>200</td>
+</tr>
+<tr>
+<td>ai-service <code>services/bundle_service.py</code> (§ 3.5) — <code>confidence_summary</code> event 박을 때 <code>count_confidences</code> 호출</td>
+<td>수정 ~20 줄</td>
+<td>20</td>
+</tr>
+<tr>
+<td>ai-service <code>utils/fallback_callout.py</code> — <code>maybe_add_fallback_callout</code> + 회귀</td>
+<td>신규 ~40 줄</td>
+<td>40</td>
+</tr>
+<tr>
+<td>§ 3.2 markdown-it-py <code>.docx</code> 변환 layer 확장 — sentinel 인식 + chip 박음 (heading + callout)</td>
+<td>수정 ~80 줄</td>
+<td>80</td>
+</tr>
+<tr>
+<td>단위 테스트 (sentinel parse / count / endpoint 별 markdown sample 회귀)</td>
+<td>신규 ~150 줄</td>
+<td>150</td>
+</tr>
+<tr>
+<td>UI <code>lib/rehypeSentinelChips.ts</code> — rehype plugin</td>
+<td>신규 ~70 줄</td>
+<td>70</td>
+</tr>
+<tr>
+<td>UI <code>components/ConfidenceChip.tsx</code> + CSS</td>
+<td>신규 ~80 줄</td>
+<td>80</td>
+</tr>
+<tr>
+<td>UI <code>components/HeadingWithChip.tsx</code> (h2/h3 wrapper) + CSS (heading-row grid)</td>
+<td>신규 ~60 줄</td>
+<td>60</td>
+</tr>
+<tr>
+<td>UI <code>components/CoverChipBox.tsx</code> + CSS</td>
+<td>신규 ~80 줄</td>
+<td>80</td>
+</tr>
+<tr>
+<td>UI <code>components/CalloutBlockquote.tsx</code> + CSS</td>
+<td>신규 ~40 줄</td>
+<td>40</td>
+</tr>
+<tr>
+<td>UI <code>Markdown.tsx</code> 통합 (rehype + components)</td>
+<td>수정 ~30 줄</td>
+<td>30</td>
+</tr>
+<tr>
+<td>UI 측 회귀 (ConfidenceChip 색·아이콘·텍스트 / Heading chip 위치 / Cover chip 박스 / Callout)</td>
+<td>신규 ~80 줄</td>
+<td>80</td>
+</tr>
+<tr>
+<td>Export e2e (markdown sample 8 endpoint → <code>.docx</code> 변환 후 chip 렌더 검증)</td>
+<td>신규 ~60 줄</td>
+<td>60</td>
+</tr>
+<tr>
+<td><strong>합계</strong></td>
+<td></td>
+<td><strong>~1090 줄</strong></td>
+</tr>
+</tbody>
+</table>
+<p>§ 3.5 (~1070줄) 와 비슷한 분량. ai-service 측 분량 (~340줄) &lt; UI 측 분량 (~440줄) — 검수 UX 본질 = UI 측.</p>
+<hr />
+<h2 id="12-phase-2-부채">§ 12 Phase 2 부채</h2>
+<table>
+<thead>
+<tr>
+<th>부채</th>
+<th>출처</th>
+<th>우선순위</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sentence 단위 chip (sentinel LLM 응답에 박음)</td>
+<td>axis 1 D144</td>
+<td>⭐ (환각 위험 + 운영 가치 검증 후)</td>
+</tr>
+<tr>
+<td>코멘트 박기 (chip 클릭 → thread)</td>
+<td>axis 8 D151</td>
+<td>⭐⭐ (운영 검증 후 검수자 협업 가치 ↑)</td>
+</tr>
+<tr>
+<td>승인·반려 흐름 (workflow + 권한 + 알림)</td>
+<td>axis 8 D151</td>
+<td>⭐⭐ (조직 결재 절차, 운영 진입 시)</td>
+</tr>
+<tr>
+<td>수정 요청 (반려 시 inline 코멘트)</td>
+<td>axis 8 D151</td>
+<td>⭐ (B 박힌 후)</td>
+</tr>
+<tr>
+<td>UI banner (페이지 상단 fallback 경고) — (A) callout 외 추가</td>
+<td>axis 7 D150</td>
+<td>⭐ (운영 fallback 빈도 측정 후)</td>
+</tr>
+<tr>
+<td>responsive (모바일 좁은 화면 = inline 자동 전환)</td>
+<td>axis 5 D148</td>
+<td>⭐ (PC 검수 우선)</td>
+</tr>
+<tr>
+<td>W14 parse_valid_rate + W12 mermaid_syntax_valid → confidence_summary 통합</td>
+<td>§ 3.5 D141 + 본 매듭</td>
+<td>⭐⭐ (검수 신호 다양화)</td>
+</tr>
+<tr>
+<td>floating panel sidebar (검수 패널 — chip list + scroll sync)</td>
+<td>axis 5 D148</td>
+<td>⭐ (운영 단계별 검수 흐름 확립 후)</td>
+</tr>
+<tr>
+<td>chip 클릭 → backend Phase 2 코멘트 / 승인 흐름 (axis 8 묶임)</td>
+<td>axis 5 + 8</td>
+<td>⭐⭐</td>
+</tr>
+<tr>
+<td><code>.xlsx</code> / <code>.ppt</code> chip 렌더 (현 sentinel 은 .md/.docx 중심)</td>
+<td>§ 3.2 D123 + 본 매듭</td>
+<td>⭐ (운영 corpus 진입 시)</td>
+</tr>
+<tr>
+<td>검수 흐름 분석 dashboard (어떤 endpoint 가 fallback 자주, 어떤 section MED 많이)</td>
+<td>운영 측정</td>
+<td>⭐⭐ (검수 흐름 개선 input)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="13-평가-metric">§ 13 평가 metric</h2>
+<table>
+<thead>
+<tr>
+<th>metric</th>
+<th>의미</th>
+<th>측정</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sentinel parse rate</td>
+<td>markdown 안 sentinel marker 인식 성공률</td>
+<td>단위 테스트 (8 endpoint sample × N section)</td>
+</tr>
+<tr>
+<td>confidence_summary 정합성</td>
+<td>§ 3.5 event 의 count 가 markdown 안 chip 수와 일치</td>
+<td>bundle e2e</td>
+</tr>
+<tr>
+<td>chip 렌더 timing</td>
+<td>markdown → rehype → React render 까지 시간</td>
+<td>UI 측 (large markdown 1MB sample)</td>
+</tr>
+<tr>
+<td>Export <code>.docx</code> chip fidelity</td>
+<td>sample markdown → <code>.docx</code> 변환 후 chip 보존 (시각 검증)</td>
+<td>manual sample</td>
+</tr>
+<tr>
+<td>fallback callout 빈도</td>
+<td>endpoint × project 별 fallback 발생률</td>
+<td>운영 데이터 (Phase 7 일괄)</td>
+</tr>
+<tr>
+<td>검수 TTC (Time-To-Correction)</td>
+<td>검수자가 잘못된 LLM 보강 찾기까지 걸린 시간</td>
+<td>manual sample (검수자 1명 × 5 산출물)</td>
+</tr>
+<tr>
+<td>chip 분포 정합성</td>
+<td>HIGH/MED/LOW 비율이 endpoint 별 정형/LLM 비중과 일치</td>
+<td>sample 측정 (W8~W15 expected vs actual)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="14-외부-자산-참조">§ 14 외부 자산 / 참조</h2>
+<ul>
+<li><strong>§ 3.2 Export design</strong> (<code>b437808</code>, D119~D123) — markdown-it-py <code>.docx</code> 변환 layer 가 sentinel 인식 layer 박힐 곳</li>
+<li><strong>§ 3.4 메타 design</strong> (<code>2cbfcbf</code>, D124~D127) — footer 메타 chip + 표지 page 위치 (본 매듭의 표지 chip 박스 위치 input)</li>
+<li><strong>§ 3.5 묶음 design</strong> (<code>7ef9e5e</code>, D136~D143) — <code>confidence_summary</code> event 박는 layer + ai-service <code>bundle_service</code></li>
+<li><strong>§ 3.3 양식 design</strong> (<code>92e5696</code>, D128~D135) — NIA 양식 layout 안에서 chip 박을 위치 (양식 호환 검토 Phase 2)</li>
+<li><strong>W16 UI MVP 자산</strong> — <code>Markdown.tsx</code> (react-markdown + mermaid 분기) / zinc/violet 톤 + lucide 아이콘 / <code>@microsoft/fetch-event-source</code></li>
+<li><strong>mock html 3개</strong> — <code>axis1_scope_mock.html</code> (1차 scope 옵션 시각화) / <code>axis3_chip_style_mock.html</code> (chip 디자인 비교 + a11y grayscale) / <code>axis5_position_mock.html</code> (chip 위치 옵션 비교)</li>
+</ul>
+<hr />
+<h2 id="15-다음-매듭">§ 15 다음 매듭</h2>
+<p>본 매듭 종료 후 platform 골격 § 3 의 7 sub-section 중 <strong>5/7 완료</strong> (§ 3.2 / § 3.3 / § 3.4 / § 3.5 / § 3.6). 남은 매듭:</p>
+<table>
+<thead>
+<tr>
+<th>매듭</th>
+<th>의존 input</th>
+<th>우선순위</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>§ 3.7 D86 버전 관리</td>
+<td>§ 3.5 의 <code>run_id</code> + filesystem 자산 + 본 매듭의 <code>confidence_summary</code> → archive 메타</td>
+<td>⭐⭐⭐ 다음</td>
+</tr>
+<tr>
+<td>§ 3.1 8 endpoint view UI 통합</td>
+<td>§ 3.2~§ 3.7 모든 매듭 박힌 후 UI 페이지 통합</td>
+<td>⭐ (마지막)</td>
+</tr>
+</tbody>
+</table>
+<p>§ 3.7 가 자연 다음: § 3.5 의 <code>run_id</code> (UUID4) + filesystem (<code>exports_tmp/{run_id}/</code>) 자산 + 본 매듭의 <code>confidence_summary</code> 메타 → archive 매듭 (artifacts 테이블 영속화 + 버전 명명 규칙 + diff 가시화 + 재현 snapshot).</p>
+
+  </main>
+</div>
+<script>
+  // Highlight HIGH/MED/LOW tokens in tables for visual scan
+  document.querySelectorAll("td, li").forEach(el => {
+    if (el.children.length > 0) return; // skip if has child elements
+    const map = {
+      "HIGH": "background: #dcfce7; color: #15803d;",
+      "MED": "background: #fef3c7; color: #b45309;",
+      "LOW": "background: #fee2e2; color: #b91c1c;",
+    };
+    let html = el.innerHTML;
+    for (const [k, style] of Object.entries(map)) {
+      // word boundary, avoid replacing inside attributes
+      html = html.replace(
+        new RegExp("(^|[\\s\\.,/(])" + k + "(?=[\\s\\.,/)$:])", "g"),
+        '$1<span class="chip-inline" style="' + style + '">' + k + '</span>'
+      );
+    }
+    if (html !== el.innerHTML) el.innerHTML = html;
+  });
+</script>
+</body>
+</html>

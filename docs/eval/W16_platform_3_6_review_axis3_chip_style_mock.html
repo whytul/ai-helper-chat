@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>§ 3.6 검수 UX axis 3 — chip 시각화 방식 3 옵션 비교</title>
+<style>
+  :root {
+    --zinc-50: #fafafa; --zinc-100: #f4f4f5; --zinc-200: #e4e4e7;
+    --zinc-300: #d4d4d8; --zinc-400: #a1a1aa; --zinc-500: #71717a;
+    --zinc-600: #52525b; --zinc-700: #3f3f46; --zinc-800: #27272a;
+    --zinc-900: #18181b;
+    --violet-50: #f5f3ff; --violet-100: #ede9fe; --violet-200: #ddd6fe;
+    --violet-500: #8b5cf6; --violet-600: #7c3aed; --violet-700: #6d28d9;
+    --green-50: #f0fdf4; --green-100: #dcfce7; --green-500: #22c55e; --green-700: #15803d;
+    --amber-100: #fef3c7; --amber-500: #f59e0b; --amber-700: #b45309;
+    --red-50: #fef2f2; --red-100: #fee2e2; --red-500: #ef4444; --red-700: #b91c1c;
+    --gray-100: #f3f4f6; --gray-400: #9ca3af; --gray-700: #374151;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--zinc-100);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    color: var(--zinc-900); line-height: 1.5;
+  }
+  .container { max-width: 1400px; margin: 0 auto; padding: 28px 20px; }
+  h1 { font-size: 22px; margin: 0 0 4px; font-weight: 700; }
+  .subtitle { color: var(--zinc-600); font-size: 13px; margin: 0 0 24px; }
+  .grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+  }
+  .option-card {
+    background: white; border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    overflow: hidden;
+    border: 1px solid var(--zinc-200);
+  }
+  .option-header {
+    padding: 16px 18px; border-bottom: 1px solid var(--zinc-200);
+    background: var(--zinc-50);
+  }
+  .option-label {
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .option-name { font-weight: 600; font-size: 14px; }
+  .option-badge {
+    font-size: 10px; padding: 3px 7px; border-radius: 5px; font-weight: 600;
+  }
+  .badge-rec { background: var(--violet-100); color: var(--violet-700); }
+  .badge-minimal { background: var(--zinc-100); color: var(--zinc-600); }
+  .badge-balanced { background: var(--green-100); color: var(--green-700); }
+  .option-desc {
+    font-size: 11.5px; color: var(--zinc-500); margin-top: 6px;
+  }
+  .option-body { padding: 20px 18px; }
+  .demo-section {
+    margin-bottom: 24px;
+  }
+  .demo-section-title {
+    font-size: 11px; color: var(--zinc-500);
+    text-transform: uppercase; letter-spacing: 0.3px;
+    margin-bottom: 10px; font-weight: 600;
+  }
+
+  /* ============ A: 색만 ============ */
+  .chip-a {
+    display: inline-block; padding: 3px 10px; border-radius: 5px;
+    font-size: 11px; font-weight: 600;
+    min-width: 28px; text-align: center;
+  }
+  .chip-a.high { background: var(--green-500); }
+  .chip-a.med { background: var(--amber-500); }
+  .chip-a.low { background: var(--red-500); }
+  /* A 대형 chip (표지용) */
+  .chip-a-large {
+    display: inline-block; width: 38px; height: 24px; border-radius: 6px;
+    margin-right: 6px;
+  }
+  .chip-a-large.high { background: var(--green-500); }
+  .chip-a-large.med { background: var(--amber-500); }
+  .chip-a-large.low { background: var(--red-500); }
+
+  /* ============ B: 색+아이콘 ============ */
+  .chip-b {
+    display: inline-flex; align-items: center; padding: 3px 9px;
+    border-radius: 5px; font-size: 11px; font-weight: 600;
+    gap: 4px;
+  }
+  .chip-b.high { background: var(--green-100); color: var(--green-700); }
+  .chip-b.med { background: var(--amber-100); color: var(--amber-700); }
+  .chip-b.low { background: var(--red-100); color: var(--red-700); }
+  .icon {
+    display: inline-block; width: 12px; height: 12px; flex-shrink: 0;
+  }
+  .icon svg { width: 100%; height: 100%; }
+
+  /* ============ C: 색+아이콘+텍스트 ============ */
+  .chip-c {
+    display: inline-flex; align-items: center; padding: 4px 10px;
+    border-radius: 5px; font-size: 11px; font-weight: 600;
+    gap: 5px; border: 1px solid transparent;
+  }
+  .chip-c.high {
+    background: var(--green-100); color: var(--green-700);
+    border-color: var(--green-500);
+  }
+  .chip-c.med {
+    background: var(--amber-100); color: var(--amber-700);
+    border-color: var(--amber-500);
+  }
+  .chip-c.low {
+    background: var(--red-100); color: var(--red-700);
+    border-color: var(--red-500);
+  }
+  .chip-c .count {
+    font-family: "JetBrains Mono", Menlo, monospace;
+    font-size: 11px;
+  }
+
+  /* ============ 표지 chip 박스 ============ */
+  .cover-chips-A {
+    display: flex; gap: 8px; padding: 12px;
+    background: var(--zinc-50); border-radius: 8px;
+  }
+  .cover-chip-A {
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .cover-chip-A-num { font-size: 13px; font-weight: 700; }
+
+  .cover-chips-B {
+    display: flex; gap: 10px; padding: 12px;
+    background: var(--zinc-50); border-radius: 8px;
+  }
+
+  .cover-chips-C {
+    display: flex; gap: 10px; padding: 12px;
+    background: var(--zinc-50); border-radius: 8px;
+  }
+
+  /* ============ markdown 본문 demo ============ */
+  .md-demo {
+    border: 1px solid var(--zinc-200); border-radius: 6px;
+    padding: 10px 14px; font-size: 11.5px; line-height: 1.7;
+    background: white;
+  }
+  .md-demo-h3 {
+    font-size: 12.5px; font-weight: 600; margin: 4px 0 4px;
+  }
+
+  /* ============ fallback callout demo ============ */
+  .fallback-demo-A {
+    background: var(--red-500); color: white;
+    padding: 8px 12px; border-radius: 6px; font-size: 11px;
+    text-align: center; font-weight: 600;
+  }
+  .fallback-demo-B {
+    background: var(--amber-100); color: var(--amber-700);
+    padding: 8px 12px; border-radius: 6px; font-size: 11px;
+    display: flex; gap: 8px; align-items: center;
+    border-left: 3px solid var(--amber-500);
+  }
+  .fallback-demo-C {
+    background: var(--amber-100); color: var(--amber-700);
+    padding: 9px 13px; border-radius: 6px; font-size: 11.5px;
+    display: flex; gap: 9px; align-items: flex-start;
+    border-left: 3px solid var(--amber-500);
+  }
+  .fallback-demo-C strong { display: block; margin-bottom: 2px; }
+  .fallback-demo-C-text { font-size: 10.5px; line-height: 1.45; }
+
+  /* ============ a11y test demo ============ */
+  .a11y-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 0; font-size: 11px;
+  }
+  .a11y-label {
+    width: 90px; color: var(--zinc-500); font-size: 10.5px;
+  }
+  .grayscale {
+    filter: grayscale(1);
+  }
+
+  /* ============ 비교 footer ============ */
+  .compare-footer {
+    margin-top: 16px; padding: 12px;
+    background: var(--zinc-50); border-top: 1px solid var(--zinc-200);
+    font-size: 11px;
+  }
+  .compare-row {
+    display: flex; gap: 12px; padding: 4px 0;
+  }
+  .compare-label { width: 88px; color: var(--zinc-500); font-size: 10.5px; }
+  .compare-val { color: var(--zinc-800); }
+  .pros-cons {
+    margin-top: 8px; font-size: 11px;
+  }
+  .pro-line { color: var(--green-700); }
+  .con-line { color: var(--red-700); }
+
+  /* sample numbers */
+  .sample-num { font-weight: 700; }
+
+  code {
+    background: var(--zinc-100); padding: 1px 5px; border-radius: 3px;
+    font-family: "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 11px; color: var(--zinc-800);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1>§ 3.6 검수 UX axis 3 — chip 시각화 방식 3 옵션 비교</h1>
+  <p class="subtitle">
+    같은 검수 신호 (HIGH 4 / MED 1 / LOW 0) 를 옵션별로 시각화 · 표지 chip 박스 + 본문 inline chip + fallback 경고 + 색맹 a11y 테스트
+  </p>
+
+  <div class="grid">
+
+    <!-- ====== 옵션 A: 색만 ====== -->
+    <div class="option-card">
+      <div class="option-header">
+        <div class="option-label">
+          <div class="option-name">옵션 (A) 색만</div>
+          <span class="option-badge badge-minimal">최소·접근성 ↓</span>
+        </div>
+        <div class="option-desc">단색 chip — 가장 단순, 한눈에 우선순위. 색맹 사용자 차단.</div>
+      </div>
+      <div class="option-body">
+
+        <div class="demo-section">
+          <div class="demo-section-title">표지 chip 박스</div>
+          <div class="cover-chips-A">
+            <div class="cover-chip-A"><span class="chip-a-large high"></span><span class="cover-chip-A-num">4</span></div>
+            <div class="cover-chip-A"><span class="chip-a-large med"></span><span class="cover-chip-A-num">1</span></div>
+            <div class="cover-chip-A"><span class="chip-a-large low"></span><span class="cover-chip-A-num">0</span></div>
+          </div>
+        </div>
+
+        <div class="demo-section">
+          <div class="demo-section-title">본문 inline chip</div>
+          <div class="md-demo">
+            <div class="md-demo-h3">User <span class="chip-a high">H</span></div>
+            사용자 정보를 저장하는 메인 entity 입니다. <span class="chip-a med">M</span>
+            <div class="md-demo-h3" style="margin-top: 8px">Order <span class="chip-a high">H</span></div>
+            주문 정보를 저장합니다. User 와 N:1 관계. <span class="chip-a med">M</span>
+          </div>
+        </div>
+
+        <div class="demo-section">
+          <div class="demo-section-title">fallback 경고</div>
+          <div class="fallback-demo-A">⚠ LLM fallback 발생</div>
+        </div>
+
+        <div class="demo-section">
+          <div class="demo-section-title">색맹 a11y 시뮬레이션 (grayscale)</div>
+          <div class="a11y-row">
+            <span class="a11y-label">컬러:</span>
+            <span class="chip-a high">H</span>
+            <span class="chip-a med">M</span>
+            <span class="chip-a low">L</span>
+          </div>
+          <div class="a11y-row">
+            <span class="a11y-label">grayscale:</span>
+            <span class="chip-a high grayscale">H</span>
+            <span class="chip-a med grayscale">M</span>
+            <span class="chip-a low grayscale">L</span>
+          </div>
+        </div>
+
+      </div>
+      <div class="compare-footer">
+        <div class="compare-row"><span class="compare-label">분량/chip</span><span class="compare-val">~20줄 CSS</span></div>
+        <div class="compare-row"><span class="compare-label">접근성</span><span class="compare-val" style="color: var(--red-700)">✗ 색맹 차단</span></div>
+        <div class="compare-row"><span class="compare-label">screen reader</span><span class="compare-val" style="color: var(--red-700)">✗ "H/M/L" 만 (의미 모호)</span></div>
+        <div class="pros-cons">
+          <div class="pro-line">+ 시각 노이즈 최소, 빠른 인지</div>
+          <div class="con-line">− 색맹 사용자 차별, "H/M/L" 약자 의미 모호</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== 옵션 B: 색+아이콘 ====== -->
+    <div class="option-card">
+      <div class="option-header">
+        <div class="option-label">
+          <div class="option-name">옵션 (B) 색+아이콘</div>
+          <span class="option-badge badge-balanced">균형</span>
+        </div>
+        <div class="option-desc">lucide 아이콘 (check/alert/x) — 색 + 형태 dual encoding. 접근성 ↑.</div>
+      </div>
+      <div class="option-body">
+
+        <div class="demo-section">
+          <div class="demo-section-title">표지 chip 박스</div>
+          <div class="cover-chips-B">
+            <span class="chip-b high">
+              <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+              4
+            </span>
+            <span class="chip-b med">
+              <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+              1
+            </span>
+            <span class="chip-b low">
+              <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></span>
+              0
+            </span>
+          </div>
+        </div>
+
+        <div class="demo-section">
+          <div class="demo-section-title">본문 inline chip</div>
+          <div class="md-demo">
+            <div class="md-demo-h3">User
+              <span class="chip-b high">
+                <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+              </span>
+            </div>
+            사용자 정보를 저장하는 메인 entity 입니다.
+            <span class="chip-b med">
+              <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg></span>
+            </span>
+            <div class="md-demo-h3" style="margin-top: 8px">Order
+              <span class="chip-b high">
+                <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+              </span>
+            </div>
+            주문 정보를 저장합니다. User 와 N:1 관계.
+            <span class="chip-b med">
+              <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg></span>
+            </span>
+          </div>
+        </div>
+
+        <div class="demo-section">
+          <div class="demo-section-title">fallback 경고</div>
+          <div class="fallback-demo-B">
+            <span class="icon" style="width: 14px; height: 14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+            LLM fallback 발생
+          </div>
+        </div>
+
+        <div class="demo-section">
+          <div class="demo-section-title">색맹 a11y 시뮬레이션 (grayscale)</div>
+          <div class="a11y-row">
+            <span class="a11y-label">컬러:</span>
+            <span class="chip-b high"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></span>
+            <span class="chip-b med"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></span></span>
+            <span class="chip-b low"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></span></span>
+          </div>
+          <div class="a11y-row">
+            <span class="a11y-label">grayscale:</span>
+            <span class="chip-b high grayscale"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></span>
+            <span class="chip-b med grayscale"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></span></span>
+            <span class="chip-b low grayscale"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></span></span>
+          </div>
+        </div>
+
+      </div>
+      <div class="compare-footer">
+        <div class="compare-row"><span class="compare-label">분량/chip</span><span class="compare-val">~40줄 + lucide 의존 (W16 UI 이미 박힘)</span></div>
+        <div class="compare-row"><span class="compare-label">접근성</span><span class="compare-val" style="color: var(--green-700)">✓ 색 + 형태</span></div>
+        <div class="compare-row"><span class="compare-label">screen reader</span><span class="compare-val" style="color: var(--amber-700)">△ aria-label 박아야</span></div>
+        <div class="pros-cons">
+          <div class="pro-line">+ 색맹 안전, 시각 노이즈 적음</div>
+          <div class="con-line">− 아이콘 의미 학습 필요 (체크/경고/X 직관 강함)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== 옵션 C: 색+아이콘+텍스트 ====== -->
+    <div class="option-card">
+      <div class="option-header">
+        <div class="option-label">
+          <div class="option-name">옵션 (C) 색+아이콘+텍스트</div>
+          <span class="option-badge badge-rec">★ 1차 권장</span>
+        </div>
+        <div class="option-desc">색 + 아이콘 + "HIGH/MED/LOW" 텍스트 — triple encoding, 완전 접근성.</div>
+      </div>
+      <div class="option-body">
+
+        <div class="demo-section">
+          <div class="demo-section-title">표지 chip 박스</div>
+          <div class="cover-chips-C">
+            <span class="chip-c high">
+              <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+              HIGH <span class="count">4</span>
+            </span>
+            <span class="chip-c med">
+              <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+              MED <span class="count">1</span>
+            </span>
+            <span class="chip-c low">
+              <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></span>
+              LOW <span class="count">0</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="demo-section">
+          <div class="demo-section-title">본문 inline chip</div>
+          <div class="md-demo">
+            <div class="md-demo-h3">User
+              <span class="chip-c high">
+                <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+                HIGH
+              </span>
+            </div>
+            사용자 정보를 저장하는 메인 entity 입니다.
+            <span class="chip-c med">
+              <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg></span>
+              MED
+            </span>
+            <div class="md-demo-h3" style="margin-top: 8px">Order
+              <span class="chip-c high">
+                <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+                HIGH
+              </span>
+            </div>
+            주문 정보를 저장합니다. User 와 N:1 관계.
+            <span class="chip-c med">
+              <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg></span>
+              MED
+            </span>
+          </div>
+        </div>
+
+        <div class="demo-section">
+          <div class="demo-section-title">fallback 경고</div>
+          <div class="fallback-demo-C">
+            <span class="icon" style="width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+            <div>
+              <strong>LLM fallback 발생</strong>
+              <div class="fallback-demo-C-text">정형 truth 만 사용 — 정형 vs LLM 모순으로 LLM 응답 폐기됨</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo-section">
+          <div class="demo-section-title">색맹 a11y 시뮬레이션 (grayscale)</div>
+          <div class="a11y-row">
+            <span class="a11y-label">컬러:</span>
+            <span class="chip-c high"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>HIGH</span>
+            <span class="chip-c med"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></span>MED</span>
+            <span class="chip-c low"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></span>LOW</span>
+          </div>
+          <div class="a11y-row">
+            <span class="a11y-label">grayscale:</span>
+            <span class="chip-c high grayscale"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>HIGH</span>
+            <span class="chip-c med grayscale"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></span>MED</span>
+            <span class="chip-c low grayscale"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></span>LOW</span>
+          </div>
+        </div>
+
+      </div>
+      <div class="compare-footer">
+        <div class="compare-row"><span class="compare-label">분량/chip</span><span class="compare-val">~60줄 + lucide</span></div>
+        <div class="compare-row"><span class="compare-label">접근성</span><span class="compare-val" style="color: var(--green-700)">✓ 색 + 형태 + 텍스트</span></div>
+        <div class="compare-row"><span class="compare-label">screen reader</span><span class="compare-val" style="color: var(--green-700)">✓ "HIGH/MED/LOW" 명확</span></div>
+        <div class="pros-cons">
+          <div class="pro-line">+ triple encoding 완전 접근성, screen reader 친화</div>
+          <div class="con-line">− 본문 noise 약간 ↑ (chip 폭 큼)</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="margin-top: 24px; padding: 16px; background: white; border-radius: 8px; border: 1px solid var(--zinc-200); font-size: 12.5px; color: var(--zinc-700)">
+    <strong style="color: var(--violet-700)">★ 1차 권장 = 옵션 (C) 색+아이콘+텍스트</strong> — W16 UI MVP 의 zinc/violet 톤 + lucide 아이콘 자산 그대로 활용. SI 검수자 환경 다양 (정부 산하 기관 = 다양한 사용자 OS/접근성 요구) → triple encoding 으로 보수적 안전. (A) 색만 = 색맹 차별 (한국 남성 5%) + 약자 모호. (B) 색+아이콘 = 가독성 ↑ 이지만 SI 컨텍스트 친화 약함. 본문 chip 폭 noise 는 axis 5 (chip 위치) 의 margin/floating panel 옵션으로 흡수 가능.
+  </div>
+
+</div>
+</body>
+</html>

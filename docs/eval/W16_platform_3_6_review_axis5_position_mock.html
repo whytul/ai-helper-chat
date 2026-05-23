@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>§ 3.6 검수 UX axis 5 — chip 위치 (본문) 4 옵션 비교</title>
+<style>
+  :root {
+    --zinc-50: #fafafa; --zinc-100: #f4f4f5; --zinc-200: #e4e4e7;
+    --zinc-300: #d4d4d8; --zinc-400: #a1a1aa; --zinc-500: #71717a;
+    --zinc-600: #52525b; --zinc-700: #3f3f46; --zinc-800: #27272a;
+    --zinc-900: #18181b;
+    --violet-50: #f5f3ff; --violet-100: #ede9fe; --violet-200: #ddd6fe;
+    --violet-500: #8b5cf6; --violet-600: #7c3aed; --violet-700: #6d28d9;
+    --green-50: #f0fdf4; --green-100: #dcfce7; --green-500: #22c55e; --green-700: #15803d;
+    --amber-100: #fef3c7; --amber-500: #f59e0b; --amber-700: #b45309;
+    --red-50: #fef2f2; --red-100: #fee2e2; --red-500: #ef4444; --red-700: #b91c1c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--zinc-100);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    color: var(--zinc-900); line-height: 1.5;
+  }
+  .container { max-width: 1500px; margin: 0 auto; padding: 28px 20px; }
+  h1 { font-size: 22px; margin: 0 0 4px; font-weight: 700; }
+  .subtitle { color: var(--zinc-600); font-size: 13px; margin: 0 0 24px; }
+
+  .grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px;
+  }
+
+  .option-card {
+    background: white; border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    overflow: hidden;
+    border: 1px solid var(--zinc-200);
+  }
+  .option-header {
+    padding: 14px 18px; border-bottom: 1px solid var(--zinc-200);
+    background: var(--zinc-50);
+  }
+  .option-label {
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .option-name { font-weight: 600; font-size: 14px; }
+  .option-badge {
+    font-size: 10px; padding: 3px 7px; border-radius: 5px; font-weight: 600;
+  }
+  .badge-rec { background: var(--violet-100); color: var(--violet-700); }
+  .badge-noisy { background: var(--amber-100); color: var(--amber-700); }
+  .badge-discover { background: var(--zinc-100); color: var(--zinc-600); }
+  .option-desc {
+    font-size: 11.5px; color: var(--zinc-500); margin-top: 6px;
+  }
+  .option-body { padding: 18px; min-height: 440px; }
+
+  /* chip 공통 (axis 3 = C 옵션 일관) */
+  .chip {
+    display: inline-flex; align-items: center; padding: 2px 7px;
+    border-radius: 4px; font-size: 9.5px; font-weight: 600;
+    gap: 3px; border: 1px solid transparent;
+    font-family: "JetBrains Mono", Menlo, monospace;
+  }
+  .chip.high {
+    background: var(--green-100); color: var(--green-700);
+    border-color: var(--green-500);
+  }
+  .chip.med {
+    background: var(--amber-100); color: var(--amber-700);
+    border-color: var(--amber-500);
+  }
+  .chip.low {
+    background: var(--red-100); color: var(--red-700);
+    border-color: var(--red-500);
+  }
+  .chip .ic {
+    display: inline-block; width: 9px; height: 9px;
+  }
+
+  /* markdown 본문 demo */
+  .md-h3 {
+    font-size: 12.5px; font-weight: 700; margin: 10px 0 4px;
+  }
+  .md-p { font-size: 11.5px; line-height: 1.65; color: var(--zinc-700); margin: 4px 0; }
+  .md-table {
+    width: 100%; border-collapse: collapse; font-size: 11px; margin: 4px 0;
+  }
+  .md-table th, .md-table td {
+    padding: 4px 7px; border: 1px solid var(--zinc-200); text-align: left;
+  }
+  .md-table th { background: var(--zinc-50); font-weight: 600; }
+
+  /* ====== 옵션 A: inline ====== */
+  .demo-inline { padding: 12px 14px; background: white; border-radius: 6px; border: 1px solid var(--zinc-100); }
+
+  /* ====== 옵션 B: margin (줄 끝) ====== */
+  .demo-margin {
+    padding: 12px 14px; background: white; border-radius: 6px;
+    border: 1px solid var(--zinc-100); position: relative;
+  }
+  .margin-row {
+    position: relative; padding-right: 70px;
+    margin: 6px 0;
+  }
+  .margin-chip {
+    position: absolute; right: 0; top: 2px;
+  }
+
+  /* ====== 옵션 C: floating panel (sidebar) ====== */
+  .demo-floating {
+    display: flex; gap: 12px;
+  }
+  .floating-body {
+    flex: 1; padding: 12px 14px; background: white;
+    border-radius: 6px; border: 1px solid var(--zinc-100);
+  }
+  .floating-panel {
+    width: 180px; background: var(--violet-50);
+    border-radius: 6px; padding: 10px;
+    border: 1px solid var(--violet-200); flex-shrink: 0;
+    font-size: 11px;
+  }
+  .floating-panel-title {
+    font-size: 10px; color: var(--violet-700); text-transform: uppercase;
+    letter-spacing: 0.5px; font-weight: 600; margin-bottom: 8px;
+  }
+  .floating-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 8px; background: white; border-radius: 4px;
+    margin-bottom: 4px; font-size: 11px; cursor: pointer;
+    border: 1px solid var(--zinc-200);
+  }
+  .floating-item:hover { background: var(--violet-100); }
+  .floating-item-title { font-size: 10.5px; color: var(--zinc-700); }
+  .floating-item.active {
+    background: var(--violet-100); border-color: var(--violet-500);
+  }
+  .floating-item.active .floating-item-title { font-weight: 600; }
+
+  /* ====== 옵션 D: hover tooltip ====== */
+  .demo-hover { padding: 12px 14px; background: white; border-radius: 6px; border: 1px solid var(--zinc-100); position: relative; }
+  .hover-target {
+    border-bottom: 2px dotted var(--violet-500); cursor: pointer;
+    padding: 0 2px; position: relative;
+  }
+  .hover-target:hover .tooltip-pop { display: block; }
+  .tooltip-pop {
+    display: none; position: absolute; top: -34px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--zinc-900); color: white; padding: 5px 10px;
+    border-radius: 5px; font-size: 10.5px; white-space: nowrap;
+    font-family: "JetBrains Mono", Menlo, monospace; z-index: 2;
+  }
+  .tooltip-pop::after {
+    content: ''; position: absolute; top: 100%; left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent; border-top-color: var(--zinc-900);
+  }
+  .hover-hint {
+    display: inline-block; margin-top: 12px; padding: 5px 10px;
+    background: var(--violet-50); color: var(--violet-700);
+    border-radius: 5px; font-size: 11px;
+  }
+  /* 항상 보이는 hover 예시 (mock) */
+  .hover-demo {
+    position: relative; display: inline-block;
+  }
+  .hover-demo .tooltip-pop {
+    display: block; top: -38px;
+  }
+
+  .compare-footer {
+    margin-top: 12px; padding: 11px 14px;
+    background: var(--zinc-50); border-top: 1px solid var(--zinc-200);
+    font-size: 11px;
+  }
+  .compare-row {
+    display: flex; gap: 12px; padding: 3px 0;
+  }
+  .compare-label { width: 88px; color: var(--zinc-500); font-size: 10.5px; }
+  .compare-val { color: var(--zinc-800); }
+  .pros-cons { margin-top: 6px; font-size: 11px; }
+  .pro-line { color: var(--green-700); }
+  .con-line { color: var(--red-700); }
+
+  .icon-svg {
+    display: inline-block; width: 9px; height: 9px;
+  }
+  code {
+    background: var(--zinc-100); padding: 1px 5px; border-radius: 3px;
+    font-family: "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 11px; color: var(--zinc-800);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1>§ 3.6 검수 UX axis 5 — chip 위치 (본문) 4 옵션 비교</h1>
+  <p class="subtitle">
+    같은 ERD 본문 (User entity 섹션) — chip 위치 4 방식 비교 · chip 시각화는 axis 3 (C) 옵션 (색+아이콘+텍스트) 일관
+  </p>
+
+  <div class="grid">
+
+    <!-- ====== A: inline (문장 끝) ====== -->
+    <div class="option-card">
+      <div class="option-header">
+        <div class="option-label">
+          <div class="option-name">옵션 (A) inline — 문장/heading 끝</div>
+          <span class="option-badge badge-noisy">noise ↑</span>
+        </div>
+        <div class="option-desc">chip 이 본문 흐름 안에 박혀 - 직관적이지만 문장 분리</div>
+      </div>
+      <div class="option-body">
+        <div class="demo-inline">
+          <div class="md-h3">User
+            <span class="chip high">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+              HIGH
+            </span>
+          </div>
+          <div class="md-p">
+            사용자 정보를 저장하는 메인 entity 입니다.
+            <span class="chip med">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+              MED
+            </span>
+            이메일 unique 제약이 걸려 있으며 가입 시 검증됩니다.
+            <span class="chip med">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+              MED
+            </span>
+          </div>
+          <table class="md-table">
+            <tr><th>컬럼 <span class="chip high"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>HIGH</span></th><th>타입</th><th>비고</th></tr>
+            <tr><td>id</td><td>Long</td><td>PK</td></tr>
+            <tr><td>email</td><td>String</td><td>unique <span class="chip med"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>MED</span></td></tr>
+            <tr><td>name</td><td>String</td><td>사용자 이름 <span class="chip med"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>MED</span></td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="compare-footer">
+        <div class="compare-row"><span class="compare-label">noise</span><span class="compare-val" style="color: var(--red-700)">높음 (문장 흐름 끊김)</span></div>
+        <div class="compare-row"><span class="compare-label">검수 정확도</span><span class="compare-val" style="color: var(--green-700)">매우 높음 (정확 위치)</span></div>
+        <div class="compare-row"><span class="compare-label">분량</span><span class="compare-val">~50줄 (Markdown.tsx 변경)</span></div>
+        <div class="pros-cons">
+          <div class="pro-line">+ LLM 보강 부분 정확 인지</div>
+          <div class="con-line">− 표 셀까지 침투, 본문 답답</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== B: margin (줄 끝) ====== -->
+    <div class="option-card">
+      <div class="option-header">
+        <div class="option-label">
+          <div class="option-name">옵션 (B) margin — 줄 끝 (오른쪽)</div>
+          <span class="option-badge badge-rec">★ 1차 권장</span>
+        </div>
+        <div class="option-desc">chip 이 본문 오른쪽 margin 에 박혀 - 본문 흐름 보존</div>
+      </div>
+      <div class="option-body">
+        <div class="demo-margin">
+          <div class="margin-row">
+            <div class="md-h3">User</div>
+            <span class="margin-chip chip high">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+              HIGH
+            </span>
+          </div>
+          <div class="margin-row">
+            <div class="md-p">사용자 정보를 저장하는 메인 entity 입니다. 이메일 unique 제약이 걸려 있으며 가입 시 검증됩니다.</div>
+            <span class="margin-chip chip med">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+              MED
+            </span>
+          </div>
+          <div class="margin-row" style="margin-top: 8px">
+            <table class="md-table" style="margin: 0">
+              <tr><th>컬럼</th><th>타입</th><th>비고</th></tr>
+              <tr><td>id</td><td>Long</td><td>PK</td></tr>
+              <tr><td>email</td><td>String</td><td>unique</td></tr>
+              <tr><td>name</td><td>String</td><td>사용자 이름</td></tr>
+            </table>
+            <span class="margin-chip chip high">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+              HIGH
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="compare-footer">
+        <div class="compare-row"><span class="compare-label">noise</span><span class="compare-val" style="color: var(--green-700)">낮음 (margin 분리)</span></div>
+        <div class="compare-row"><span class="compare-label">검수 정확도</span><span class="compare-val" style="color: var(--green-700)">높음 (section grain)</span></div>
+        <div class="compare-row"><span class="compare-label">분량</span><span class="compare-val">~70줄 (Markdown.tsx + CSS grid)</span></div>
+        <div class="pros-cons">
+          <div class="pro-line">+ 본문 깨끗, 한눈에 chip 행 따라 검수 우선순위 추적</div>
+          <div class="con-line">− 모바일 좁은 화면 친화 약함 (Phase 2 = responsive)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== C: floating panel (sidebar) ====== -->
+    <div class="option-card">
+      <div class="option-header">
+        <div class="option-label">
+          <div class="option-name">옵션 (C) floating panel — 별 사이드바</div>
+          <span class="option-badge badge-discover">발견성 ↓</span>
+        </div>
+        <div class="option-desc">본문 깨끗, sidebar 에 chip list 표시 - section click → 본문 highlight</div>
+      </div>
+      <div class="option-body">
+        <div class="demo-floating">
+          <div class="floating-body">
+            <div class="md-h3">User</div>
+            <div class="md-p">사용자 정보를 저장하는 메인 entity 입니다. 이메일 unique 제약이 걸려 있으며 가입 시 검증됩니다.</div>
+            <table class="md-table" style="margin: 8px 0">
+              <tr><th>컬럼</th><th>타입</th><th>비고</th></tr>
+              <tr><td>id</td><td>Long</td><td>PK</td></tr>
+              <tr><td>email</td><td>String</td><td>unique</td></tr>
+              <tr><td>name</td><td>String</td><td>사용자 이름</td></tr>
+            </table>
+          </div>
+          <div class="floating-panel">
+            <div class="floating-panel-title">검수 패널</div>
+            <div class="floating-item active">
+              <span class="floating-item-title">User heading</span>
+              <span class="chip high"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+            </div>
+            <div class="floating-item">
+              <span class="floating-item-title">User desc</span>
+              <span class="chip med"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></span>
+            </div>
+            <div class="floating-item">
+              <span class="floating-item-title">User columns</span>
+              <span class="chip high"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+            </div>
+            <div style="margin-top: 8px; font-size: 9.5px; color: var(--zinc-500); padding-top: 6px; border-top: 1px dashed var(--violet-200)">
+              ↑ 클릭 = 본문 highlight
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="compare-footer">
+        <div class="compare-row"><span class="compare-label">noise</span><span class="compare-val" style="color: var(--green-700)">매우 낮음 (본문 0 변경)</span></div>
+        <div class="compare-row"><span class="compare-label">검수 정확도</span><span class="compare-val" style="color: var(--amber-700)">중간 (1단계 거침)</span></div>
+        <div class="compare-row"><span class="compare-label">분량</span><span class="compare-val">~250줄 (별 ReviewPanel.tsx + scroll sync)</span></div>
+        <div class="pros-cons">
+          <div class="pro-line">+ 본문 깨끗, 검수자 별도 흐름 가능</div>
+          <div class="con-line">− 본문 보면 chip 안 보임 (발견성 ↓), Export 파일에선 미작동 (UI 한정)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== D: hover tooltip ====== -->
+    <div class="option-card">
+      <div class="option-header">
+        <div class="option-label">
+          <div class="option-name">옵션 (D) hover tooltip</div>
+          <span class="option-badge badge-discover">발견성 ↓↓</span>
+        </div>
+        <div class="option-desc">밑줄 표시 + hover 시 tooltip 노출 - 본문 최소 noise</div>
+      </div>
+      <div class="option-body">
+        <div class="demo-hover">
+          <div class="md-h3">User</div>
+          <div class="md-p">
+            <span class="hover-target">사용자 정보를 저장하는 메인 entity 입니다.<span class="tooltip-pop">⚠ MED · LLM 보강</span></span>
+            <span class="hover-target">이메일 unique 제약이 걸려 있으며 가입 시 검증됩니다.<span class="tooltip-pop">⚠ MED · LLM 보강</span></span>
+          </div>
+          <table class="md-table" style="margin: 8px 0">
+            <tr><th>컬럼</th><th>타입</th><th>비고</th></tr>
+            <tr><td>id</td><td>Long</td><td>PK</td></tr>
+            <tr><td>email</td><td>String</td><td><span class="hover-target">unique<span class="tooltip-pop">⚠ MED · LLM 보강</span></span></td></tr>
+            <tr><td>name</td><td>String</td><td><span class="hover-target">사용자 이름<span class="tooltip-pop">⚠ MED · LLM 보강</span></span></td></tr>
+          </table>
+
+          <div class="hover-hint">
+            ↑ 보라 밑줄 = LLM 보강. 마우스 오버 시 confidence 노출 (mock 예시 ↓)
+          </div>
+
+          <div style="margin-top: 14px">
+            <span class="hover-demo">
+              <span class="hover-target" style="font-size: 11.5px">"사용자 이름"</span>
+              <span class="tooltip-pop">⚠ MED · LLM 보강 · score 0.72</span>
+            </span>
+            <span style="font-size: 10.5px; color: var(--zinc-500); margin-left: 8px">← 항상 보이는 예시</span>
+          </div>
+        </div>
+      </div>
+      <div class="compare-footer">
+        <div class="compare-row"><span class="compare-label">noise</span><span class="compare-val" style="color: var(--green-700)">매우 낮음 (밑줄만)</span></div>
+        <div class="compare-row"><span class="compare-label">검수 정확도</span><span class="compare-val" style="color: var(--red-700)">낮음 (hover 안 함 = 안 봄)</span></div>
+        <div class="compare-row"><span class="compare-label">분량</span><span class="compare-val">~80줄</span></div>
+        <div class="pros-cons">
+          <div class="pro-line">+ 본문 깨끗, 발견 시 정확</div>
+          <div class="con-line">− 모바일/touch 차단, Export 파일 미작동, 발견성 매우 낮음</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="margin-top: 24px; padding: 16px; background: white; border-radius: 8px; border: 1px solid var(--zinc-200); font-size: 12.5px; color: var(--zinc-700)">
+    <strong style="color: var(--violet-700)">★ 1차 권장 = 옵션 (B) margin 줄 끝</strong> — 본문 흐름 보존 + section grain (axis 1 (B) 일관) + 한눈에 chip 행 따라 검수 우선순위 추적. (A) inline = 표 셀까지 침투 noise, (C) sidebar = 본문 보면 chip 안 보여 검수 누락 (Export 파일에선 0 작동), (D) hover = 발견성 매우 낮음 (UX 안티패턴). (B) 의 모바일 친화 약점은 Phase 2 부채 (responsive — 좁은 화면에선 inline 으로 자동 전환).
+  </div>
+
+</div>
+</body>
+</html>
