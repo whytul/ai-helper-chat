@@ -1,0 +1,38 @@
+erDiagram
+    User {
+        Long id PK
+        String email "unique, NOT NULL"
+        String name
+        LocalDateTime created_at
+    }
+    Order {
+        Long id PK
+        Long user_id FK
+        BigDecimal total_amount
+        OrderStatus status
+        LocalDateTime ordered_at
+    }
+    Cart {
+        Long id PK
+        Long user_id FK
+        LocalDateTime created_at
+    }
+    OrderItem {
+        Long id PK
+        Long order_id FK
+        Long product_id
+        Integer quantity
+        BigDecimal price
+    }
+    Payment {
+        Long id PK
+        Long order_id FK
+        PaymentMethod method
+        BigDecimal amount
+        PaymentStatus status
+        LocalDateTime paid_at
+    }
+    User ||--o{ Order : places
+    User ||--o{ Cart : owns
+    Order ||--o{ OrderItem : contains
+    Order ||--|| Payment : settles
