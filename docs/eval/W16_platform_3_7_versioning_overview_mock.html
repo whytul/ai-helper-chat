@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>§ 3.7 D86 버전 관리 — 본질 시각화</title>
+<style>
+  :root {
+    --zinc-50: #fafafa; --zinc-100: #f4f4f5; --zinc-200: #e4e4e7;
+    --zinc-300: #d4d4d8; --zinc-400: #a1a1aa; --zinc-500: #71717a;
+    --zinc-600: #52525b; --zinc-700: #3f3f46; --zinc-800: #27272a;
+    --zinc-900: #18181b;
+    --violet-50: #f5f3ff; --violet-100: #ede9fe; --violet-200: #ddd6fe;
+    --violet-500: #8b5cf6; --violet-600: #7c3aed; --violet-700: #6d28d9;
+    --green-50: #f0fdf4; --green-100: #dcfce7; --green-500: #22c55e; --green-700: #15803d;
+    --amber-100: #fef3c7; --amber-500: #f59e0b; --amber-700: #b45309;
+    --red-50: #fef2f2; --red-100: #fee2e2; --red-500: #ef4444; --red-700: #b91c1c;
+    --blue-100: #dbeafe; --blue-500: #3b82f6; --blue-700: #1d4ed8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--zinc-100);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    color: var(--zinc-900); line-height: 1.5;
+  }
+  .container { max-width: 1500px; margin: 0 auto; padding: 28px 20px; }
+  h1 { font-size: 22px; margin: 0 0 4px; font-weight: 700; }
+  .subtitle { color: var(--zinc-600); font-size: 13px; margin: 0 0 24px; }
+
+  .grid {
+    display: grid; gap: 18px;
+    grid-template-columns: 1.1fr 1fr;
+  }
+
+  .panel {
+    background: white; border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    overflow: hidden; border: 1px solid var(--zinc-200);
+  }
+  .panel-header {
+    padding: 14px 18px; border-bottom: 1px solid var(--zinc-200);
+    background: var(--zinc-50);
+  }
+  .panel-title {
+    font-size: 14px; font-weight: 700; color: var(--zinc-900);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .panel-axis-no {
+    background: var(--violet-100); color: var(--violet-700);
+    font-size: 11px; padding: 2px 7px; border-radius: 4px;
+    font-family: "JetBrains Mono", Menlo, monospace; font-weight: 600;
+  }
+  .panel-desc { font-size: 11.5px; color: var(--zinc-500); margin-top: 4px; }
+  .panel-body { padding: 16px 18px; font-size: 12.5px; }
+
+  /* === axis 1: archive 디렉토리 tree === */
+  .tree-wrap {
+    background: var(--zinc-900); color: var(--zinc-100);
+    padding: 14px 16px; border-radius: 6px;
+    font-family: "JetBrains Mono", Menlo, monospace; font-size: 11.5px;
+    line-height: 1.7;
+  }
+  .tree-wrap .dir { color: var(--violet-200); font-weight: 600; }
+  .tree-wrap .file { color: var(--green-100); }
+  .tree-wrap .meta { color: var(--zinc-500); font-style: italic; }
+  .tree-wrap .ver { color: var(--amber-100); }
+
+  /* === axis 2: 버전 명명 옵션 === */
+  .naming-tabs { display: flex; gap: 4px; margin-bottom: 10px; }
+  .naming-tab {
+    padding: 6px 12px; border-radius: 6px;
+    background: var(--zinc-100); color: var(--zinc-600);
+    font-size: 11.5px; cursor: pointer; font-weight: 500;
+    border: 1px solid transparent;
+  }
+  .naming-tab.active {
+    background: var(--violet-100); color: var(--violet-700);
+    border-color: var(--violet-200);
+  }
+  .naming-content {
+    background: var(--zinc-50); border-radius: 6px;
+    padding: 12px 14px; min-height: 140px;
+  }
+  .naming-example {
+    font-family: "JetBrains Mono", Menlo, monospace;
+    font-size: 13px; color: var(--violet-700); font-weight: 600;
+    background: white; padding: 8px 12px; border-radius: 5px;
+    margin-bottom: 8px; border: 1px solid var(--violet-200);
+  }
+  .naming-rows { font-size: 11.5px; color: var(--zinc-700); }
+  .naming-row {
+    display: flex; gap: 12px; padding: 4px 0;
+    border-bottom: 1px dashed var(--zinc-200);
+  }
+  .naming-row:last-child { border-bottom: none; }
+  .naming-row-label { color: var(--zinc-500); width: 80px; }
+  .naming-row-val { color: var(--zinc-900); flex: 1; }
+  .pros-cons { margin-top: 8px; font-size: 11px; }
+  .pro-line { color: var(--green-700); margin: 2px 0; }
+  .con-line { color: var(--red-700); margin: 2px 0; }
+
+  /* === axis 3: diff view === */
+  .diff-wrap {
+    border: 1px solid var(--zinc-200); border-radius: 6px;
+    overflow: hidden;
+  }
+  .diff-header {
+    display: grid; grid-template-columns: 1fr 1fr;
+    background: var(--zinc-50); border-bottom: 1px solid var(--zinc-200);
+  }
+  .diff-header > div {
+    padding: 8px 12px; font-size: 11px;
+    font-family: "JetBrains Mono", Menlo, monospace;
+    color: var(--zinc-700); font-weight: 600;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .diff-header > div:first-child { border-right: 1px solid var(--zinc-200); }
+  .diff-ver {
+    background: var(--zinc-200); color: var(--zinc-700);
+    padding: 2px 6px; border-radius: 3px; font-size: 10px;
+  }
+  .diff-ver.new { background: var(--violet-200); color: var(--violet-700); }
+  .diff-body {
+    display: grid; grid-template-columns: 1fr 1fr;
+    font-family: "JetBrains Mono", Menlo, monospace;
+    font-size: 11px; line-height: 1.55;
+    max-height: 240px; overflow-y: auto;
+  }
+  .diff-side {
+    padding: 10px 12px; background: white;
+  }
+  .diff-side.left { border-right: 1px solid var(--zinc-200); }
+  .diff-line { padding: 1px 4px; border-radius: 3px; white-space: pre; }
+  .diff-line.unchanged { color: var(--zinc-600); }
+  .diff-line.removed { background: var(--red-100); color: var(--red-700); }
+  .diff-line.added { background: var(--green-100); color: var(--green-700); }
+  .diff-line.context { color: var(--zinc-400); }
+
+  /* === axis 4: 재현 snapshot JSON === */
+  .json-wrap {
+    background: var(--zinc-900); color: var(--zinc-100);
+    padding: 12px 14px; border-radius: 6px;
+    font-family: "JetBrains Mono", Menlo, monospace;
+    font-size: 11px; line-height: 1.55;
+    overflow-x: auto;
+  }
+  .json-wrap .key { color: var(--violet-200); }
+  .json-wrap .str { color: var(--green-100); }
+  .json-wrap .num { color: var(--amber-100); }
+  .json-wrap .bool { color: var(--blue-100); }
+  .json-wrap .punct { color: var(--zinc-500); }
+  .json-wrap .comment { color: var(--zinc-400); font-style: italic; }
+
+  /* === axis 5/6: artifacts 테이블 schema (Phase 2) === */
+  .schema-wrap {
+    border: 1px solid var(--zinc-200); border-radius: 6px;
+    overflow: hidden;
+  }
+  .schema-title {
+    padding: 8px 12px; background: var(--zinc-100);
+    font-family: "JetBrains Mono", Menlo, monospace;
+    font-size: 11.5px; color: var(--violet-700); font-weight: 600;
+    border-bottom: 1px solid var(--zinc-200);
+  }
+  .schema-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .schema-table th, .schema-table td {
+    padding: 6px 10px; text-align: left;
+    border-bottom: 1px solid var(--zinc-100);
+  }
+  .schema-table th { background: var(--zinc-50); color: var(--zinc-600); font-weight: 600; }
+  .schema-table tr:last-child td { border-bottom: none; }
+  .schema-pk { background: var(--violet-100); color: var(--violet-700); font-weight: 600; padding: 1px 5px; border-radius: 3px; font-size: 9.5px; }
+  .schema-fk { background: var(--amber-100); color: var(--amber-700); font-weight: 600; padding: 1px 5px; border-radius: 3px; font-size: 9.5px; }
+  .phase2-tag {
+    background: var(--amber-100); color: var(--amber-700);
+    font-size: 9.5px; padding: 2px 6px; border-radius: 4px;
+    font-weight: 600; letter-spacing: 0.3px;
+  }
+
+  /* === input 자산 묶음 === */
+  .input-assets {
+    background: var(--violet-50); border: 1px solid var(--violet-200);
+    border-radius: 8px; padding: 14px 18px; margin-bottom: 20px;
+    font-size: 12.5px;
+  }
+  .input-assets-title {
+    font-weight: 700; color: var(--violet-700); margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .input-assets-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+  }
+  .input-asset-card {
+    background: white; border-radius: 6px;
+    padding: 10px 12px; font-size: 11.5px;
+    border: 1px solid var(--violet-200);
+  }
+  .input-asset-from {
+    color: var(--violet-700); font-weight: 600; font-size: 10.5px;
+    text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 3px;
+  }
+  .input-asset-data { color: var(--zinc-800); font-family: "JetBrains Mono", Menlo, monospace; font-size: 10.5px; }
+
+  /* === phase divide === */
+  .phase-divide {
+    display: flex; align-items: center; gap: 14px;
+    margin: 24px 0 14px;
+  }
+  .phase-divide-line { flex: 1; height: 1px; background: var(--zinc-300); }
+  .phase-divide-label {
+    background: var(--amber-100); color: var(--amber-700);
+    padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+
+  code {
+    background: var(--zinc-100); padding: 1px 5px; border-radius: 3px;
+    font-family: "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 11px; color: var(--zinc-800);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1>§ 3.7 D86 버전 관리 — 본질 시각화</h1>
+  <p class="subtitle">
+    산출물 platform 매듭 6/7 박을 차례 · 책임 = archive + diff + 재현 · 1차 filesystem · Phase 2 DB 영속화
+  </p>
+
+  <!-- input 자산 -->
+  <div class="input-assets">
+    <div class="input-assets-title">▣ input 자산 (manifest 패턴 공통 묶음 4개)</div>
+    <div class="input-assets-grid">
+      <div class="input-asset-card">
+        <div class="input-asset-from">§ 3.5 묶음</div>
+        <div class="input-asset-data">run_id (UUID4)<br>exports_tmp/{run_id}/</div>
+      </div>
+      <div class="input-asset-card">
+        <div class="input-asset-from">§ 3.6 검수</div>
+        <div class="input-asset-data">confidence_summary<br>(HIGH/MED/LOW count)</div>
+      </div>
+      <div class="input-asset-card">
+        <div class="input-asset-from">별 매듭 scope</div>
+        <div class="input-asset-data">scope=full/functional<br>target_method_fq_id</div>
+      </div>
+      <div class="input-asset-card">
+        <div class="input-asset-from">W6-3 / ID 명명 부채</div>
+        <div class="input-asset-data">vector DB manifest<br>산출물 ID manifest</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1차 filesystem-only -->
+  <div class="grid">
+
+    <!-- axis 1: archive 디렉토리 tree -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span class="panel-axis-no">axis 1</span>
+          archive 디렉토리 구조 (filesystem 1차)
+        </div>
+        <div class="panel-desc">1 산출물 생성 = 1 timestamp 디렉토리. project / endpoint / version / timestamp 4 layer.</div>
+      </div>
+      <div class="panel-body">
+        <div class="tree-wrap">
+<span class="dir">artifacts/</span>
+<span class="meta">  # 모든 산출물 archive root</span>
+└── <span class="dir">petclinic-demo/</span>            <span class="meta"># project_id</span>
+    ├── <span class="dir">erd/</span>                   <span class="meta"># endpoint = W9 ERD</span>
+    │   ├── <span class="ver">v0.1.0/</span>
+    │   │   ├── <span class="file">2026-05-24-14-32.docx</span>
+    │   │   ├── <span class="file">2026-05-24-14-32.pptx</span>
+    │   │   └── <span class="file">2026-05-24-14-32.manifest.json</span>
+    │   └── <span class="ver">v0.2.0/</span>
+    │       ├── <span class="file">2026-05-25-09-15.docx</span>
+    │       └── <span class="file">2026-05-25-09-15.manifest.json</span>
+    ├── <span class="dir">table/</span>                 <span class="meta"># W10 테이블 정의서</span>
+    │   └── <span class="ver">v0.1.0/</span>
+    │       ├── <span class="file">2026-05-24-14-32.xlsx</span>
+    │       ├── <span class="file">2026-05-24-14-32.docx</span>
+    │       └── <span class="file">2026-05-24-14-32.manifest.json</span>
+    └── <span class="dir">component/</span>             <span class="meta"># W13</span>
+        └── <span class="ver">v0.1.0/</span>
+            ├── <span class="file">2026-05-24-14-32.docx</span>
+            └── <span class="file">2026-05-24-14-32.manifest.json</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- axis 2: 버전 명명 옵션 -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span class="panel-axis-no">axis 2</span>
+          버전 명명 규칙 (3 옵션 비교)
+        </div>
+        <div class="panel-desc">사용자 컨펌 필요 — 운영 환경마다 자연 다름.</div>
+      </div>
+      <div class="panel-body">
+        <div class="naming-tabs">
+          <div class="naming-tab active" data-tab="semver">(a) semver</div>
+          <div class="naming-tab" data-tab="timestamp">(b) timestamp</div>
+          <div class="naming-tab" data-tab="incremental">(c) incremental</div>
+        </div>
+        <div class="naming-content" id="naming-content">
+          <!-- JS populated -->
+        </div>
+      </div>
+    </div>
+
+    <!-- axis 3: diff 가시화 -->
+    <div class="panel" style="grid-column: 1 / -1;">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span class="panel-axis-no">axis 3</span>
+          diff 가시화 — UI inline split view (1차 권장)
+        </div>
+        <div class="panel-desc">markdown text-diff (W12·W15 마크다운 보존 자산 활용). v0.1.0 → v0.2.0 sample.</div>
+      </div>
+      <div class="panel-body">
+        <div class="diff-wrap">
+          <div class="diff-header">
+            <div>
+              <span>erd/v0.1.0/2026-05-24-14-32.docx</span>
+              <span class="diff-ver">v0.1.0</span>
+            </div>
+            <div>
+              <span>erd/v0.2.0/2026-05-25-09-15.docx</span>
+              <span class="diff-ver new">v0.2.0</span>
+            </div>
+          </div>
+          <div class="diff-body">
+            <div class="diff-side left">
+              <div class="diff-line context">## 3. Entity 상세</div>
+              <div class="diff-line context"></div>
+              <div class="diff-line context">### User</div>
+              <div class="diff-line unchanged">사용자 정보를 저장하는 메인 entity.</div>
+              <div class="diff-line context"></div>
+              <div class="diff-line context">### Order</div>
+              <div class="diff-line removed">- 주문 정보를 저장. User N:1 관계.</div>
+              <div class="diff-line context"></div>
+              <div class="diff-line context">| 컬럼 | 타입 |</div>
+              <div class="diff-line removed">- | total_amount | DECIMAL(18,2) |</div>
+              <div class="diff-line removed">- | status | VARCHAR(20) |</div>
+              <div class="diff-line context"></div>
+              <div class="diff-line context">### Payment</div>
+              <div class="diff-line unchanged">결제 정보. Order 1:1 관계.</div>
+            </div>
+            <div class="diff-side right">
+              <div class="diff-line context">## 3. Entity 상세</div>
+              <div class="diff-line context"></div>
+              <div class="diff-line context">### User</div>
+              <div class="diff-line unchanged">사용자 정보를 저장하는 메인 entity.</div>
+              <div class="diff-line context"></div>
+              <div class="diff-line context">### Order</div>
+              <div class="diff-line added">+ 주문 정보를 저장. User N:1 관계. **결제 분할 지원**.</div>
+              <div class="diff-line context"></div>
+              <div class="diff-line context">| 컬럼 | 타입 |</div>
+              <div class="diff-line added">+ | total_amount | DECIMAL(20,2) |</div>
+              <div class="diff-line added">+ | status | VARCHAR(30) |</div>
+              <div class="diff-line added">+ | partial_paid | BOOLEAN |</div>
+              <div class="diff-line context"></div>
+              <div class="diff-line context">### Payment</div>
+              <div class="diff-line unchanged">결제 정보. Order 1:1 관계.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- axis 4: 재현 snapshot -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span class="panel-axis-no">axis 4</span>
+          재현 snapshot — manifest.json
+        </div>
+        <div class="panel-desc">input source files + config + 박힘 매핑 자산 = 재현 가능.</div>
+      </div>
+      <div class="panel-body">
+        <div class="json-wrap"><span class="punct">{</span>
+  <span class="key">"run_id"</span><span class="punct">:</span> <span class="str">"f47ac10b-58cc-4372-a567-0e02b2c3d479"</span><span class="punct">,</span>
+  <span class="key">"project_id"</span><span class="punct">:</span> <span class="str">"petclinic-demo"</span><span class="punct">,</span>
+  <span class="key">"endpoint"</span><span class="punct">:</span> <span class="str">"erd"</span><span class="punct">,</span>
+  <span class="key">"version"</span><span class="punct">:</span> <span class="str">"v0.2.0"</span><span class="punct">,</span>
+  <span class="key">"generated_at"</span><span class="punct">:</span> <span class="str">"2026-05-25T09:15:42Z"</span><span class="punct">,</span>
+  <span class="key">"git_sha"</span><span class="punct">:</span> <span class="str">"b9e3d7c"</span><span class="punct">,</span>
+  <span class="key">"scope"</span><span class="punct">:</span> <span class="punct">{</span>
+    <span class="key">"mode"</span><span class="punct">:</span> <span class="str">"functional"</span><span class="punct">,</span>
+    <span class="key">"target_method"</span><span class="punct">:</span> <span class="str">"OrderController.create"</span><span class="punct">,</span>
+    <span class="key">"depth"</span><span class="punct">:</span> <span class="num">3</span>
+  <span class="punct">},</span>
+  <span class="key">"config"</span><span class="punct">:</span> <span class="punct">{</span>
+    <span class="key">"model"</span><span class="punct">:</span> <span class="str">"gemma4:e4b"</span><span class="punct">,</span>
+    <span class="key">"num_ctx"</span><span class="punct">:</span> <span class="num">16384</span><span class="punct">,</span>
+    <span class="key">"corpus_name"</span><span class="punct">:</span> <span class="str">"petclinic-25"</span><span class="punct">,</span>
+    <span class="key">"embedding_model"</span><span class="punct">:</span> <span class="str">"bge-m3"</span>
+  <span class="punct">},</span>
+  <span class="key">"input_sources"</span><span class="punct">:</span> <span class="punct">[</span>
+    <span class="str">"User.java#b9e3d7c"</span><span class="punct">,</span>
+    <span class="str">"Order.java#b9e3d7c"</span><span class="punct">,</span> <span class="comment">// + 23 file</span>
+  <span class="punct">],</span>
+  <span class="key">"confidence_summary"</span><span class="punct">:</span> <span class="punct">{</span>
+    <span class="key">"high"</span><span class="punct">:</span> <span class="num">5</span><span class="punct">,</span> <span class="key">"med"</span><span class="punct">:</span> <span class="num">1</span><span class="punct">,</span> <span class="key">"low"</span><span class="punct">:</span> <span class="num">0</span>
+  <span class="punct">},</span>
+  <span class="key">"llm_fallback_used"</span><span class="punct">:</span> <span class="bool">false</span><span class="punct">,</span>
+  <span class="key">"id_manifest_ref"</span><span class="punct">:</span> <span class="str">"manifests/id_naming.b9e3d7c.json"</span>
+<span class="punct">}</span></div>
+      </div>
+    </div>
+
+    <!-- axis 5: artifacts 테이블 schema (Phase 2) -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span class="panel-axis-no">axis 5</span>
+          artifacts 테이블 schema
+          <span class="phase2-tag">Phase 2</span>
+        </div>
+        <div class="panel-desc">가이드 § 6 line 705 — 1차 filesystem → Phase 2 DB 영속화 전환 시 schema.</div>
+      </div>
+      <div class="panel-body">
+        <div class="schema-wrap">
+          <div class="schema-title">artifacts</div>
+          <table class="schema-table">
+            <tr><th>컬럼</th><th>타입</th><th>제약</th></tr>
+            <tr><td>id</td><td>BIGINT</td><td><span class="schema-pk">PK</span></td></tr>
+            <tr><td>project_id</td><td>VARCHAR(64)</td><td>NOT NULL</td></tr>
+            <tr><td>endpoint</td><td>VARCHAR(32)</td><td>NOT NULL</td></tr>
+            <tr><td>version</td><td>VARCHAR(32)</td><td>NOT NULL</td></tr>
+            <tr><td>run_id</td><td>UUID</td><td>UNIQUE</td></tr>
+            <tr><td>file_path</td><td>VARCHAR(512)</td><td>filesystem or S3 key</td></tr>
+            <tr><td>format</td><td>VARCHAR(8)</td><td>md/docx/xlsx/ppt</td></tr>
+            <tr><td>git_sha</td><td>VARCHAR(40)</td><td></td></tr>
+            <tr><td>scope_mode</td><td>VARCHAR(16)</td><td>full/functional</td></tr>
+            <tr><td>target_method</td><td>VARCHAR(256)</td><td>nullable</td></tr>
+            <tr><td>confidence_high</td><td>INTEGER</td><td></td></tr>
+            <tr><td>confidence_med</td><td>INTEGER</td><td></td></tr>
+            <tr><td>confidence_low</td><td>INTEGER</td><td></td></tr>
+            <tr><td>llm_fallback_used</td><td>BOOLEAN</td><td></td></tr>
+            <tr><td>manifest_json</td><td>JSONB</td><td>재현 snapshot</td></tr>
+            <tr><td>created_at</td><td>TIMESTAMP</td><td></td></tr>
+            <tr><td>created_by</td><td>VARCHAR(64)</td><td>X-User-Id</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- axis 6: artifact_evaluations -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span class="panel-axis-no">axis 6</span>
+          artifact_evaluations 테이블
+          <span class="phase2-tag">Phase 2</span>
+        </div>
+        <div class="panel-desc">가이드 § 6 line 702~712 — § 3.6 검수 actions Phase 2 박힘과 묶음 (코멘트/승인).</div>
+      </div>
+      <div class="panel-body">
+        <div class="schema-wrap">
+          <div class="schema-title">artifact_evaluations</div>
+          <table class="schema-table">
+            <tr><th>컬럼</th><th>타입</th><th>제약</th></tr>
+            <tr><td>id</td><td>BIGINT</td><td><span class="schema-pk">PK</span></td></tr>
+            <tr><td>artifact_id</td><td>BIGINT</td><td><span class="schema-fk">FK → artifacts.id</span></td></tr>
+            <tr><td>reviewer</td><td>VARCHAR(64)</td><td>NOT NULL</td></tr>
+            <tr><td>section_path</td><td>VARCHAR(256)</td><td>예: "3. Entity 상세 > User"</td></tr>
+            <tr><td>verdict</td><td>VARCHAR(16)</td><td>approved/rejected/needs_revision</td></tr>
+            <tr><td>comment</td><td>TEXT</td><td>검수자 코멘트 (§ 3.6 Phase 2 action)</td></tr>
+            <tr><td>confidence_override</td><td>VARCHAR(8)</td><td>high/med/low (검수자 정정)</td></tr>
+            <tr><td>created_at</td><td>TIMESTAMP</td><td></td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Phase 2 divide -->
+  <div class="phase-divide">
+    <div class="phase-divide-line"></div>
+    <div class="phase-divide-label">▼ § 3.7 axis 박을 매듭 — D-? 시점 결정</div>
+    <div class="phase-divide-line"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-body" style="background: var(--violet-50); padding: 16px 20px;">
+      <div style="font-size: 13px; color: var(--zinc-800); margin-bottom: 10px;">
+        <strong style="color: var(--violet-700)">▣ 매듭 진입 시 박을 결정 큐 reservation</strong> (D160~ 예상)
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-size: 11.5px;">
+        <div style="background: white; padding: 8px 12px; border-radius: 5px;">
+          <code>D-?</code> 버전 명명 규칙 (semver / timestamp / incremental)
+        </div>
+        <div style="background: white; padding: 8px 12px; border-radius: 5px;">
+          <code>D-?</code> archive 위치 abstraction (filesystem / S3·MinIO 인터페이스)
+        </div>
+        <div style="background: white; padding: 8px 12px; border-radius: 5px;">
+          <code>D-?</code> diff 가시화 위치 (UI inline / 별 페이지 / unified terminal)
+        </div>
+        <div style="background: white; padding: 8px 12px; border-radius: 5px;">
+          <code>D-?</code> 재현 snapshot scope (input source / config / id manifest 통합)
+        </div>
+        <div style="background: white; padding: 8px 12px; border-radius: 5px;">
+          <code>D-?</code> manifest 자산 통합 (W6-3 부채 + ID 명명 부채 묶음)
+        </div>
+        <div style="background: white; padding: 8px 12px; border-radius: 5px;">
+          <code>D-?</code> 저장 quota / cleanup (오래된 버전 자동 삭제 정책)
+        </div>
+        <div style="background: white; padding: 8px 12px; border-radius: 5px;">
+          <code>D-?</code> 산출물 → 1 버전 vs 묶음 → 1 버전 단위
+        </div>
+        <div style="background: white; padding: 8px 12px; border-radius: 5px;">
+          <code>D-?</code> Phase 2 artifacts/artifact_evaluations 테이블 schema 확정
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const namingData = {
+  semver: {
+    example: "v0.1.0  v0.2.0  v1.0.0",
+    rows: [
+      ["increment", "MAJOR.MINOR.PATCH (작성자 박음)"],
+      ["meaning", "MAJOR=API 깨짐, MINOR=새 entity, PATCH=오타/description"],
+      ["사용자 가치", "버전 의미 가시 (작성자 의도 박힘)"],
+      ["자동화", "수동 + git tag 답습"],
+    ],
+    pros: ["+ 검수자 친화 (의미 박힌 버전)", "+ git tag / release notes 자연 통합"],
+    cons: ["− 작성자가 매번 박음 결정", "− 자동 incremental 부재"],
+  },
+  timestamp: {
+    example: "2026-05-24-14-32",
+    rows: [
+      ["increment", "ISO 8601 timestamp"],
+      ["meaning", "박힌 시각만 (의미 X)"],
+      ["사용자 가치", "충돌 없음 (sort 자연)"],
+      ["자동화", "100% 자동 (작성자 박음 0)"],
+    ],
+    pros: ["+ 자동화 완전", "+ 충돌 0", "+ sort 자연"],
+    cons: ["− 의미 없음 (어떤 변경?)", "− 사용자 친화 ↓ (긴 문자열)"],
+  },
+  incremental: {
+    example: "r0001  r0002  r0042",
+    rows: [
+      ["increment", "단순 증가 sequence (rNNNN)"],
+      ["meaning", "박힌 순서만"],
+      ["사용자 가치", "짧음, sort 자연"],
+      ["자동화", "100% 자동 + 의미 X"],
+    ],
+    pros: ["+ 자동화 완전", "+ 짧고 깔끔", "+ Git release notes 자연 (r0042)"],
+    cons: ["− 의미 없음 (어떤 변경?)", "− 분기 (branch) 시 충돌 위험"],
+  },
+};
+
+function renderNaming(key) {
+  const data = namingData[key];
+  const content = document.getElementById('naming-content');
+  content.innerHTML = `
+    <div class="naming-example">${data.example}</div>
+    <div class="naming-rows">
+      ${data.rows.map(([l, v]) => `
+        <div class="naming-row">
+          <div class="naming-row-label">${l}</div>
+          <div class="naming-row-val">${v}</div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="pros-cons">
+      ${data.pros.map(p => `<div class="pro-line">${p}</div>`).join('')}
+      ${data.cons.map(c => `<div class="con-line">${c}</div>`).join('')}
+    </div>
+  `;
+}
+
+document.querySelectorAll('.naming-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.naming-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    renderNaming(tab.dataset.tab);
+  });
+});
+
+renderNaming('semver');
+</script>
+</body>
+</html>
