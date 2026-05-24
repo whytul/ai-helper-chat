@@ -1,0 +1,16 @@
+graph LR
+    subgraph User Domain
+        User_Controller[UserController<br/>RestController]
+        User_Service[UserService<br/>Service]
+        User_Repository[UserRepository<br/>Repository]
+    end
+    subgraph Order Domain
+        Order_Controller[OrderController<br/>RestController]
+        Order_Service[OrderService<br/>Service]
+        Order_Repository[OrderRepository<br/>Repository]
+    end
+    User_Controller --> User_Service
+    User_Service --> User_Repository
+    Order_Controller --> Order_Service
+    Order_Service --> Order_Repository
+    Order_Service -.->|cross-domain| User_Service
