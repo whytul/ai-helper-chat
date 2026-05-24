@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>요구사항 추적성 — 권장안 시나리오 시각화</title>
+<style>
+  :root {
+    --zinc-50: #fafafa; --zinc-100: #f4f4f5; --zinc-200: #e4e4e7;
+    --zinc-300: #d4d4d8; --zinc-400: #a1a1aa; --zinc-500: #71717a;
+    --zinc-600: #52525b; --zinc-700: #3f3f46; --zinc-800: #27272a;
+    --zinc-900: #18181b;
+    --violet-50: #f5f3ff; --violet-100: #ede9fe; --violet-200: #ddd6fe;
+    --violet-500: #8b5cf6; --violet-600: #7c3aed; --violet-700: #6d28d9;
+    --green-50: #f0fdf4; --green-100: #dcfce7; --green-500: #22c55e; --green-700: #15803d;
+    --amber-100: #fef3c7; --amber-500: #f59e0b; --amber-700: #b45309;
+    --red-50: #fef2f2; --red-100: #fee2e2; --red-500: #ef4444; --red-700: #b91c1c;
+    --blue-50: #eff6ff; --blue-100: #dbeafe; --blue-500: #3b82f6; --blue-700: #1d4ed8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--zinc-100);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    color: var(--zinc-900); line-height: 1.5;
+  }
+  .container { max-width: 1500px; margin: 0 auto; padding: 28px 20px; }
+  h1 { font-size: 22px; margin: 0 0 4px; font-weight: 700; }
+  .subtitle { color: var(--zinc-600); font-size: 13px; margin: 0 0 24px; }
+
+  /* === banner — SI 표준 흐름 === */
+  .banner {
+    background: linear-gradient(90deg, var(--violet-50), white);
+    border: 1px solid var(--violet-200); border-radius: 10px;
+    padding: 16px 20px; margin-bottom: 24px;
+    font-size: 13px; color: var(--zinc-700);
+  }
+  .banner strong { color: var(--violet-700); }
+  .flow-row {
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 12px; font-size: 12px; color: var(--zinc-700);
+    flex-wrap: wrap;
+  }
+  .flow-node {
+    background: white; padding: 6px 12px; border-radius: 6px;
+    border: 1px solid var(--zinc-300);
+    font-family: "JetBrains Mono", Menlo, monospace; font-size: 11.5px;
+  }
+  .flow-node.cur {
+    border-color: var(--violet-500); background: var(--violet-100);
+    color: var(--violet-700); font-weight: 600;
+  }
+  .flow-node.future {
+    border-style: dashed; color: var(--zinc-500);
+  }
+  .flow-arrow { color: var(--violet-500); font-weight: bold; }
+
+  .grid {
+    display: grid; gap: 18px;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .panel {
+    background: white; border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    overflow: hidden; border: 1px solid var(--zinc-200);
+  }
+  .panel.wide { grid-column: 1 / -1; }
+  .panel-header {
+    padding: 14px 18px; border-bottom: 1px solid var(--zinc-200);
+    background: var(--zinc-50);
+  }
+  .panel-title {
+    font-size: 14px; font-weight: 700; color: var(--zinc-900);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .panel-axis-no {
+    background: var(--violet-100); color: var(--violet-700);
+    font-size: 11px; padding: 2px 7px; border-radius: 4px;
+    font-family: "JetBrains Mono", Menlo, monospace; font-weight: 600;
+  }
+  .panel-rec {
+    background: var(--green-100); color: var(--green-700);
+    font-size: 10px; padding: 2px 7px; border-radius: 4px;
+    font-weight: 600; letter-spacing: 0.3px;
+  }
+  .panel-phase2 {
+    background: var(--amber-100); color: var(--amber-700);
+    font-size: 10px; padding: 2px 7px; border-radius: 4px;
+    font-weight: 600; letter-spacing: 0.3px;
+  }
+  .panel-desc { font-size: 11.5px; color: var(--zinc-500); margin-top: 4px; }
+  .panel-body { padding: 16px 18px; font-size: 12.5px; }
+
+  /* === axis 1: Excel import 흐름 === */
+  .import-flow {
+    display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 12px;
+    align-items: stretch;
+  }
+  .import-step {
+    background: var(--zinc-50); border-radius: 8px;
+    padding: 12px; border: 1px solid var(--zinc-200);
+    display: flex; flex-direction: column;
+  }
+  .import-step-title {
+    font-size: 11.5px; font-weight: 700; color: var(--violet-700);
+    margin-bottom: 6px;
+  }
+  .import-arrow {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; color: var(--violet-500);
+  }
+
+  /* Excel-style preview */
+  .excel-preview {
+    font-family: "JetBrains Mono", Menlo, monospace; font-size: 10px;
+    background: white; border: 1px solid var(--zinc-300);
+    border-radius: 4px; overflow: hidden; flex: 1;
+  }
+  .excel-row {
+    display: grid; grid-template-columns: 1fr 2.5fr 1.5fr;
+    border-bottom: 1px solid var(--zinc-200);
+  }
+  .excel-row:last-child { border-bottom: none; }
+  .excel-row > div { padding: 4px 6px; border-right: 1px solid var(--zinc-200); }
+  .excel-row > div:last-child { border-right: none; }
+  .excel-row.head {
+    background: var(--green-100); color: var(--green-700); font-weight: 700;
+  }
+
+  /* JSON preview */
+  .json-mini {
+    background: var(--zinc-900); color: var(--zinc-100);
+    padding: 8px 10px; border-radius: 5px;
+    font-family: "JetBrains Mono", Menlo, monospace; font-size: 9.5px;
+    line-height: 1.55; flex: 1; overflow-x: auto;
+  }
+  .json-mini .key { color: var(--violet-200); }
+  .json-mini .str { color: var(--green-100); }
+  .json-mini .punct { color: var(--zinc-500); }
+
+  /* === axis 2: schema 자유 ID === */
+  .schema-examples { display: flex; flex-direction: column; gap: 6px; }
+  .schema-example {
+    display: flex; justify-content: space-between;
+    background: var(--zinc-50); padding: 6px 10px;
+    border-radius: 5px; font-size: 11px;
+    border: 1px solid var(--zinc-200);
+  }
+  .schema-id {
+    font-family: "JetBrains Mono", Menlo, monospace;
+    color: var(--violet-700); font-weight: 600;
+  }
+  .schema-context { color: var(--zinc-500); font-size: 10.5px; }
+
+  /* === axis 3+5: UI picker mock === */
+  .picker-mock {
+    background: var(--zinc-50); border-radius: 8px;
+    padding: 14px; border: 1px solid var(--zinc-200);
+  }
+  .picker-label {
+    font-size: 11.5px; font-weight: 600; color: var(--zinc-700);
+    margin-bottom: 6px;
+  }
+  .picker-input {
+    background: white; border: 1px solid var(--zinc-300);
+    border-radius: 6px; padding: 8px 10px; min-height: 70px;
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start;
+    margin-bottom: 8px;
+  }
+  .req-chip {
+    background: var(--violet-100); color: var(--violet-700);
+    padding: 3px 9px; border-radius: 5px; font-size: 11px;
+    font-family: "JetBrains Mono", Menlo, monospace; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 4px;
+    border: 1px solid var(--violet-300, var(--violet-200));
+  }
+  .req-chip .x { color: var(--violet-500); cursor: pointer; font-weight: 700; margin-left: 2px; }
+  .req-chip.llm {
+    background: var(--blue-100); color: var(--blue-700);
+    border: 1px dashed var(--blue-500); position: relative;
+  }
+  .req-chip.llm::before {
+    content: "✦ LLM"; position: absolute; top: -10px; right: -2px;
+    font-size: 8.5px; background: var(--blue-700); color: white;
+    padding: 1px 5px; border-radius: 3px;
+    font-family: -apple-system, sans-serif;
+  }
+  .picker-hint {
+    font-size: 10.5px; color: var(--zinc-500); margin-top: 4px;
+  }
+  .picker-recommendations {
+    background: white; padding: 8px 10px; border-radius: 6px;
+    border: 1px solid var(--zinc-200); margin-top: 6px;
+  }
+  .picker-rec-title {
+    font-size: 10.5px; color: var(--blue-700); font-weight: 600;
+    margin-bottom: 5px;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .rec-list {
+    display: flex; flex-wrap: wrap; gap: 5px;
+  }
+
+  /* === axis 4: 산출물 안 inline column === */
+  .artifact-table {
+    width: 100%; border-collapse: collapse;
+    font-size: 11px;
+  }
+  .artifact-table th {
+    background: var(--zinc-700); color: white;
+    padding: 6px 9px; text-align: left; font-weight: 600;
+  }
+  .artifact-table td {
+    padding: 6px 9px; border-bottom: 1px solid var(--zinc-100);
+  }
+  .artifact-table tr:last-child td { border-bottom: none; }
+  .artifact-table .req-id-cell {
+    font-family: "JetBrains Mono", Menlo, monospace;
+    color: var(--violet-700); font-weight: 600;
+    background: var(--violet-50);
+    white-space: nowrap;
+  }
+  .artifact-table-title {
+    font-size: 11px; color: var(--zinc-500); margin-bottom: 6px;
+    font-weight: 600; letter-spacing: 0.3px;
+  }
+
+  /* === axis 6: traceability matrix === */
+  .matrix-table {
+    width: 100%; border-collapse: collapse; font-size: 10.5px;
+  }
+  .matrix-table th, .matrix-table td {
+    border: 1px solid var(--zinc-200);
+    padding: 5px 8px; text-align: center; min-width: 60px;
+  }
+  .matrix-table th {
+    background: var(--zinc-700); color: white; font-weight: 600;
+    writing-mode: horizontal-tb;
+  }
+  .matrix-table th.req {
+    background: var(--violet-700);
+    text-align: left; padding-left: 10px;
+    font-family: "JetBrains Mono", Menlo, monospace;
+    min-width: 140px;
+  }
+  .matrix-table td.req-desc {
+    background: var(--violet-50);
+    color: var(--zinc-700); text-align: left; padding-left: 10px;
+    font-size: 10.5px;
+  }
+  .matrix-mark {
+    background: var(--green-500); color: white;
+    border-radius: 50%; width: 14px; height: 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 700;
+  }
+  .matrix-mark.partial {
+    background: var(--amber-500);
+  }
+  .matrix-mark.missing {
+    background: var(--red-100); color: var(--red-700);
+    border: 1px solid var(--red-500);
+  }
+
+  /* === axis 8: manifest 통합 === */
+  .manifest-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+  }
+  .manifest-card {
+    background: var(--zinc-50); border-radius: 8px;
+    padding: 12px; border: 1px solid var(--zinc-200);
+    position: relative;
+  }
+  .manifest-card.new {
+    background: var(--violet-50); border-color: var(--violet-500);
+  }
+  .manifest-card-title {
+    font-size: 11.5px; font-weight: 700; color: var(--zinc-900);
+    margin-bottom: 4px;
+  }
+  .manifest-card.new .manifest-card-title { color: var(--violet-700); }
+  .manifest-card-desc {
+    font-size: 10.5px; color: var(--zinc-600); margin-bottom: 8px;
+  }
+  .manifest-card-key {
+    background: white; padding: 6px 8px; border-radius: 4px;
+    font-family: "JetBrains Mono", Menlo, monospace; font-size: 10px;
+    color: var(--zinc-800); border: 1px solid var(--zinc-200);
+  }
+  .manifest-card.new .manifest-card-key { background: white; border-color: var(--violet-200); }
+  .manifest-center {
+    text-align: center; padding: 14px;
+    background: var(--violet-700); color: white;
+    border-radius: 8px; margin: 12px 0;
+    font-weight: 700; font-size: 13px;
+  }
+  .manifest-center small { display: block; font-weight: 400; font-size: 10.5px; opacity: 0.85; margin-top: 4px; }
+
+  /* === axis 7: 변경 영향 === */
+  .impact-flow {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    font-size: 12px;
+  }
+  .impact-node {
+    background: white; padding: 8px 12px; border-radius: 6px;
+    border: 1px solid var(--zinc-300);
+    font-family: "JetBrains Mono", Menlo, monospace; font-size: 11px;
+  }
+  .impact-node.req-change {
+    background: var(--amber-100); color: var(--amber-700);
+    border-color: var(--amber-500);
+  }
+  .impact-node.artifact {
+    background: var(--zinc-100);
+  }
+  .impact-node.affected {
+    background: var(--red-100); color: var(--red-700);
+    border-color: var(--red-500);
+  }
+  code {
+    background: var(--zinc-100); padding: 1px 5px; border-radius: 3px;
+    font-family: "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 11px; color: var(--zinc-800);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1>요구사항 추적성 (Traceability) — 권장안 시나리오 시각화</h1>
+  <p class="subtitle">
+    SI 표준 본질 axis · platform 매듭의 전제 input layer · 8 endpoint 산출물 전체 영향 · D168~D175 박을 예상
+  </p>
+
+  <!-- banner: SI 표준 흐름 -->
+  <div class="banner">
+    <strong>▣ SI 표준 흐름 (CBD 가이드 답습)</strong> — 본 매듭이 박힘 후 본 프로젝트가 완전한 SI 추적성 보장.
+    <div class="flow-row">
+      <div class="flow-node">RFP / 인터뷰</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node cur">요구사항 정의서 (본 매듭 신규)</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node">요구사항 ID 박힘</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node">W8 API / W9 ERD / W10 테이블 / W11 CRUD</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node">W12 시퀀스 / W13 컴포넌트</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node">W14 단위시험 / W15 영향 분석</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node future">§ 3.7 archive — manifest.requirement_ids</div>
+    </div>
+  </div>
+
+  <div class="grid">
+
+    <!-- axis 1+2: Excel import 흐름 + 자유 ID -->
+    <div class="panel wide">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span class="panel-axis-no">axis 1+2</span>
+          요구사항 박힘 source = Excel/CSV import + 자유 ID schema
+          <span class="panel-rec">★ 권장</span>
+        </div>
+        <div class="panel-desc">SI 환경 = 요구사항 정의서 = 이미 Excel 박힌 환경 (RFP 분석 결과). 1차 가장 현실적. ID schema = manifest 자산 답습 자유 정의.</div>
+      </div>
+      <div class="panel-body">
+        <div class="import-flow">
+          <!-- step 1: Excel sample -->
+          <div class="import-step">
+            <div class="import-step-title">① 요구사항 정의서 (Excel)</div>
+            <div class="excel-preview">
+              <div class="excel-row head"><div>ID</div><div>설명</div><div>도메인</div></div>
+              <div class="excel-row"><div>SS_REQ_USER_001</div><div>사용자 신규 가입 (이메일 unique)</div><div>User</div></div>
+              <div class="excel-row"><div>SS_REQ_USER_002</div><div>사용자 정보 조회</div><div>User</div></div>
+              <div class="excel-row"><div>SS_REQ_ORDER_001</div><div>주문 생성 (재고 확인)</div><div>Order</div></div>
+              <div class="excel-row"><div>SS_REQ_ORDER_002</div><div>주문 취소 + 환불</div><div>Order</div></div>
+              <div class="excel-row"><div>SS_REQ_PAY_001</div><div>결제 처리 (카드/뱅크)</div><div>Payment</div></div>
+            </div>
+          </div>
+
+          <div class="import-arrow">→</div>
+
+          <!-- step 2: import -->
+          <div class="import-step">
+            <div class="import-step-title">② import endpoint</div>
+            <div style="font-size: 11px; flex: 1; line-height: 1.55;">
+              <code style="display: block; padding: 6px; background: var(--violet-50); margin-bottom: 6px;">POST /api/requirement/import</code>
+              <div style="color: var(--zinc-700);">
+                • openpyxl parse<br>
+                • 자유 ID 보존 (검증만)<br>
+                • manifest 박힘<br>
+                • 중복 ID 박힘 시 error
+              </div>
+              <div style="margin-top: 6px; padding: 5px; background: var(--green-50); border-left: 3px solid var(--green-500); font-size: 10px; color: var(--green-700);">
+                ✓ 5 요구사항 박힘
+              </div>
+            </div>
+          </div>
+
+          <div class="import-arrow">→</div>
+
+          <!-- step 3: manifest -->
+          <div class="import-step">
+            <div class="import-step-title">③ manifest 박힘 (filesystem)</div>
+            <div class="json-mini"><span class="punct">{</span>
+  <span class="key">"project"</span><span class="punct">:</span> <span class="str">"petclinic"</span><span class="punct">,</span>
+  <span class="key">"requirements"</span><span class="punct">:</span> <span class="punct">[</span>
+    <span class="punct">{</span>
+      <span class="key">"id"</span><span class="punct">:</span> <span class="str">"SS_REQ_USER_001"</span><span class="punct">,</span>
+      <span class="key">"summary"</span><span class="punct">:</span> <span class="str">"사용자 신규 가입..."</span><span class="punct">,</span>
+      <span class="key">"domain"</span><span class="punct">:</span> <span class="str">"User"</span>
+    <span class="punct">},</span> <span class="key">...</span>
+  <span class="punct">]</span>
+<span class="punct">}</span></div>
+          </div>
+        </div>
+
+        <!-- axis 2 schema examples -->
+        <div style="margin-top: 14px;">
+          <div class="picker-label">▣ 자유 ID schema 예시 (사용자 정의 — manifest 자산 답습)</div>
+          <div class="schema-examples">
+            <div class="schema-example">
+              <span class="schema-id">SS_REQ_USER_001</span>
+              <span class="schema-context">시스템_REQ_도메인_시퀀스 (정부 SI 자연)</span>
+            </div>
+            <div class="schema-example">
+              <span class="schema-id">PCL-001</span>
+              <span class="schema-context">간단 prefix + sequence (PoC/스타트업)</span>
+            </div>
+            <div class="schema-example">
+              <span class="schema-id">REQ-USER-CREATE-001</span>
+              <span class="schema-context">읽기 친화 (-구분, 행위 박힘)</span>
+            </div>
+            <div class="schema-example">
+              <span class="schema-id">PETCLINIC.001</span>
+              <span class="schema-context">. 구분 (legacy 시스템 일관)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- axis 3+5: UI picker (수동 + LLM 보조) -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span class="panel-axis-no">axis 3+5</span>
+          UI picker — 수동 + LLM 보조
+          <span class="panel-rec">★ 권장</span>
+        </div>
+        <div class="panel-desc">컴포넌트 설계서 (W13) 생성 시 picker mock. 사용자 박힘 우선 + LLM 추천 chip.</div>
+      </div>
+      <div class="panel-body">
+        <div class="picker-mock">
+          <div class="picker-label">컴포넌트: OrderService (ORD_002)</div>
+          <div class="picker-input">
+            <div class="req-chip">SS_REQ_ORDER_001 <span class="x">×</span></div>
+            <div class="req-chip">SS_REQ_ORDER_002 <span class="x">×</span></div>
+          </div>
+          <div class="picker-hint">사용자가 직접 박힘 (multi-select). 박힌 ID 우선.</div>
+
+          <div class="picker-recommendations">
+            <div class="picker-rec-title">
+              ✦ LLM 추천 (call chain + entity 분석 박음)
+            </div>
+            <div class="rec-list">
+              <div class="req-chip llm">SS_REQ_PAY_001</div>
+              <div class="req-chip llm">SS_REQ_USER_002</div>
+            </div>
+            <div class="picker-hint" style="margin-top: 6px;">클릭 → input 박힘 (사용자 컨펌 후 확정).</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- axis 4: 산출물 안 inline column -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span class="panel-axis-no">axis 4</span>
+          산출물 안 "관련 요구사항 ID" column
+          <span class="panel-rec">★ 1차</span>
+        </div>
+        <div class="panel-desc">CBD 양식 답습 (D3 컴포넌트 / D8 ERD / D11 시험 모두 박힘). 1차 = endpoint 단위 column 박음.</div>
+      </div>
+      <div class="panel-body">
+        <div class="artifact-table-title">W13 컴포넌트 설계서 — 컴포넌트 목록</div>
+        <table class="artifact-table">
+          <tr>
+            <th>컴포넌트 ID</th>
+            <th>컴포넌트명</th>
+            <th>관련 요구사항 ID</th>
+          </tr>
+          <tr>
+            <td>USR_001</td>
+            <td>UserController</td>
+            <td class="req-id-cell">SS_REQ_USER_001<br>SS_REQ_USER_002</td>
+          </tr>
+          <tr>
+            <td>USR_002</td>
+            <td>UserService</td>
+            <td class="req-id-cell">SS_REQ_USER_001<br>SS_REQ_USER_002</td>
+          </tr>
+          <tr>
+            <td>ORD_002</td>
+            <td>OrderService</td>
+            <td class="req-id-cell">SS_REQ_ORDER_001<br>SS_REQ_ORDER_002</td>
+          </tr>
+        </table>
+
+        <div class="artifact-table-title" style="margin-top: 14px;">W14 단위 테스트 명세 — CBD D11 답습</div>
+        <table class="artifact-table">
+          <tr>
+            <th>시험 케이스 ID</th>
+            <th>대상 method</th>
+            <th>관련 요구사항 ID</th>
+          </tr>
+          <tr>
+            <td>TC_USER_001</td>
+            <td>UserService.create</td>
+            <td class="req-id-cell">SS_REQ_USER_001</td>
+          </tr>
+          <tr>
+            <td>TC_ORDER_001</td>
+            <td>OrderService.placeOrder</td>
+            <td class="req-id-cell">SS_REQ_ORDER_001<br>SS_REQ_PAY_001</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- axis 6: traceability matrix -->
+    <div class="panel wide">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span class="panel-axis-no">axis 6</span>
+          추적성 매트릭스 (Traceability Matrix)
+          <span class="panel-phase2">Phase 2</span>
+        </div>
+        <div class="panel-desc">요구사항 × 산출물 N × M 매트릭스 view — 누락 detect + 외부 감사 친화. 1차 = inline column 만, Phase 2 = 별 UI 페이지.</div>
+      </div>
+      <div class="panel-body">
+        <table class="matrix-table">
+          <tr>
+            <th class="req">요구사항 ID</th>
+            <th>설명</th>
+            <th>W8 API</th>
+            <th>W9 ERD</th>
+            <th>W10 테이블</th>
+            <th>W11 CRUD</th>
+            <th>W12 시퀀스</th>
+            <th>W13 컴포넌트</th>
+            <th>W14 단위시험</th>
+          </tr>
+          <tr>
+            <th class="req">SS_REQ_USER_001</th>
+            <td class="req-desc">사용자 신규 가입</td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+          </tr>
+          <tr>
+            <th class="req">SS_REQ_USER_002</th>
+            <td class="req-desc">사용자 정보 조회</td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark partial">△</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark missing">!</div></td>
+          </tr>
+          <tr>
+            <th class="req">SS_REQ_ORDER_001</th>
+            <td class="req-desc">주문 생성</td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+          </tr>
+          <tr>
+            <th class="req">SS_REQ_ORDER_002</th>
+            <td class="req-desc">주문 취소 + 환불</td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark partial">△</div></td>
+            <td><div class="matrix-mark missing">!</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark missing">!</div></td>
+          </tr>
+          <tr>
+            <th class="req">SS_REQ_PAY_001</th>
+            <td class="req-desc">결제 처리</td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+            <td><div class="matrix-mark">✓</div></td>
+          </tr>
+        </table>
+        <div style="margin-top: 10px; font-size: 11px; color: var(--zinc-600); display: flex; gap: 14px;">
+          <span><div class="matrix-mark" style="display: inline-flex;">✓</div> 박힘</span>
+          <span><div class="matrix-mark partial" style="display: inline-flex;">△</div> 부분 박힘 (LLM 추천만, 사용자 미확정)</span>
+          <span><div class="matrix-mark missing" style="display: inline-flex;">!</div> 누락 (검수 우선순위 ↑)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- axis 7: 요구사항 변경 영향 -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span class="panel-axis-no">axis 7</span>
+          요구사항 변경 영향 분석
+          <span class="panel-phase2">Phase 2</span>
+        </div>
+        <div class="panel-desc">W15 답습 — 변경된 요구사항 ID → 영향 산출물 set + 재생성 우선순위.</div>
+      </div>
+      <div class="panel-body">
+        <div class="impact-flow">
+          <div class="impact-node req-change">SS_REQ_ORDER_002 변경</div>
+          <span style="font-size: 18px; color: var(--violet-500);">→</span>
+          <div class="impact-node artifact">manifest.requirement_ids lookup</div>
+          <span style="font-size: 18px; color: var(--violet-500);">→</span>
+          <div class="impact-node affected">W8 API · W9 ERD · W11 · W13 · W15 재생성</div>
+        </div>
+        <div style="margin-top: 14px; font-size: 11.5px; color: var(--zinc-700); background: var(--amber-100); padding: 10px 12px; border-radius: 6px; border-left: 3px solid var(--amber-500);">
+          <strong style="color: var(--amber-700);">⚠ 영향 산출물 5개 발견</strong> — 검수자 알림 + 재생성 큐 박힘.
+          <div style="margin-top: 4px; color: var(--amber-700);">기존 archive 버전 = 보존 (§ 3.7 manifest 답습), 새 버전 (r0043) 박힘.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- axis 8: manifest 통합 -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span class="panel-axis-no">axis 8</span>
+          manifest 자산 통합 (4 부채 묶음)
+          <span class="panel-rec">★ 별 sub-매듭</span>
+        </div>
+        <div class="panel-desc">본 매듭 박힌 후 4 부채 묶음 별 design 매듭 `W_manifest_consistency_design.md`.</div>
+      </div>
+      <div class="panel-body">
+        <div class="manifest-grid">
+          <div class="manifest-card">
+            <div class="manifest-card-title">W6-3 부채</div>
+            <div class="manifest-card-desc">vector DB 정합성</div>
+            <div class="manifest-card-key">chunk 자연 키 ↔ point_id</div>
+          </div>
+          <div class="manifest-card">
+            <div class="manifest-card-title">ID 명명 부채</div>
+            <div class="manifest-card-desc">컴포넌트 ID 일관성</div>
+            <div class="manifest-card-key">자연 키 ↔ USR_001</div>
+          </div>
+          <div class="manifest-card">
+            <div class="manifest-card-title">§ 3.7 archive</div>
+            <div class="manifest-card-desc">산출물 버전</div>
+            <div class="manifest-card-key">run_id ↔ version</div>
+          </div>
+          <div class="manifest-card new">
+            <div class="manifest-card-title">★ 요구사항 추적 (본 매듭)</div>
+            <div class="manifest-card-desc">SI 표준 본질 axis</div>
+            <div class="manifest-card-key">자연 키 ↔ requirement_ids</div>
+          </div>
+        </div>
+        <div class="manifest-center">
+          ▼ manifest pattern 공통 alg
+          <small>자연 키 → manifest lookup + auto-generated seq + diff propagation</small>
+        </div>
+        <div style="font-size: 11px; color: var(--zinc-600); padding: 10px; background: var(--violet-50); border-radius: 5px;">
+          <strong style="color: var(--violet-700);">별 sub-매듭 design 시점</strong> = § 3.1 (platform 마지막) 박힌 후 운영 진입 직전 일괄. 4 부채 같은 alg → 1 design 통합 자연.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+</body>
+</html>
