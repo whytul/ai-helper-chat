@@ -11,13 +11,10 @@ from ai_helper_ai.routers import (
     agent,
     ask,
     chat,
-    dev,
     embedding,
     health,
     index,
     search,
-    spec,
-    sql_inference,
 )
 from ai_helper_ai.telemetry import setup_telemetry
 
@@ -41,14 +38,11 @@ def create_app() -> FastAPI:
     install_exception_handlers(app)
     app.include_router(health.router)
     app.include_router(chat.router)
-    app.include_router(sql_inference.router)
     app.include_router(embedding.router)
     app.include_router(index.router)
     app.include_router(search.router)
     app.include_router(ask.router)
     app.include_router(agent.router)
-    app.include_router(spec.router)
-    app.include_router(dev.router)
     setup_telemetry(app)
     return app
 

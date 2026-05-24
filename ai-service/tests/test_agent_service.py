@@ -119,9 +119,9 @@ async def test_completed_without_tool_call(patched_client) -> None:
 
 async def test_happy_path_tool_then_answer(patched_client) -> None:
     """tool 호출 → 결과 → LLM 답변."""
-    tool = FakeTool(name="search_code", responses=[ToolResult(summary="hit list", size=3)])
+    tool = FakeTool(name="search_doc", responses=[ToolResult(summary="hit list", size=3)])
     patched_client.side_effect = [
-        _completion(tool_calls=[("call1", "search_code", {"query": "x"})]),
+        _completion(tool_calls=[("call1", "search_doc", {"query": "x"})]),
         _completion(content="search [1] 결과 분석", tool_calls=[]),
     ]
 
@@ -136,7 +136,7 @@ async def test_happy_path_tool_then_answer(patched_client) -> None:
     assert res.final_answer == "search [1] 결과 분석"
     assert res.iterations == 2
     assert len(res.traces) == 1
-    assert res.traces[0].tool_name == "search_code"
+    assert res.traces[0].tool_name == "search_doc"
     assert res.traces[0].result_size == 3
     assert tool.call_log == [{"query": "x"}]
 

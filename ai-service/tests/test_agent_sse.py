@@ -114,11 +114,9 @@ def patch_agent(monkeypatch: pytest.MonkeyPatch):
                 raise tool_result
             return tool_result
 
-        # SearchCodeTool / GetCallChainTool 둘 다 monkey-patch
-        from ai_helper_ai.services.agent.tools import GetCallChainTool, SearchCodeTool
+        from ai_helper_ai.services.agent.tools import SearchDocTool
 
-        monkeypatch.setattr(SearchCodeTool, "execute", fake_execute)
-        monkeypatch.setattr(GetCallChainTool, "execute", fake_execute)
+        monkeypatch.setattr(SearchDocTool, "execute", fake_execute)
 
     return _apply
 
@@ -173,7 +171,7 @@ async def test_stream_agent_immediate_final_answer(patch_agent) -> None:
 
 @pytest.mark.asyncio
 async def test_stream_agent_two_iterations_with_tool(patch_agent) -> None:
-    """1st iter: search_code 호출. 2nd iter: 자연어 답변."""
+    """1st iter: search_doc 호출. 2nd iter: 자연어 답변."""
     patch_agent(
         completions=[
             # 1st: tool_call
@@ -182,7 +180,7 @@ async def test_stream_agent_two_iterations_with_tool(patch_agent) -> None:
                     _FakeChoice(
                         _FakeMessage(
                             content=None,
-                            tool_calls=[_FakeToolCall("tc1", "search_code", {"query": "사용자"})],
+                            tool_calls=[_FakeToolCall("tc1", "search_doc", {"query": "사용자"})],
                         ),
                         finish_reason="tool_calls",
                     )
@@ -206,7 +204,7 @@ async def test_stream_agent_two_iterations_with_tool(patch_agent) -> None:
     assert types.count("tool_result") == 1
     # tool_call 의 arguments resolved
     tool_call_ev = next(e for e in events if e[0] == "tool_call")
-    assert tool_call_ev[1]["tool"] == "search_code"
+    assert tool_call_ev[1]["tool"] == "search_doc"
     assert tool_call_ev[1]["arguments"] == {"query": "사용자"}
     # tool_result 의 size
     tool_result_ev = next(e for e in events if e[0] == "tool_result")
@@ -225,7 +223,7 @@ async def test_stream_agent_tool_internal_error(patch_agent) -> None:
                 [
                     _FakeChoice(
                         _FakeMessage(
-                            tool_calls=[_FakeToolCall("tc1", "search_code", {"query": "x"})]
+                            tool_calls=[_FakeToolCall("tc1", "search_doc", {"query": "x"})]
                         ),
                         finish_reason="tool_calls",
                     )

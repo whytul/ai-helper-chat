@@ -15,18 +15,10 @@ class CollectionSpec:
         self.distance = distance  # "Cosine" / "Dot" / "Euclid" — Qdrant Distance enum 명에 맞춤.
 
 
-# W6-1B: 단일 통합 컬렉션 placeholder. 분석 모듈(JavaSourceAnalysis/Controller/MyBatis/JPA)
-# 청크 매핑은 W6-1C 에서. 통합 컬렉션이라도 payload filter + deterministic uuid5 로
-# 부분 재인덱싱(파일 1개 / type 1개) 가능 (메모리 D4/D5 결정).
+# chatbot fork (W_chatbot_fork_design § 6) — 문서 corpus 컬렉션.
+# bge-m3 spec 답습 (dense_dim=1024 + sparse). startup ensure 시 자동 생성.
 COLLECTIONS: list[CollectionSpec] = [
-    CollectionSpec(name="code_chunks", dense_dim=1024, sparse=True, distance="Cosine"),
-    # W6-1D 평가 전용 컬렉션. 운영 corpus 와 물리적 격리 — 검색 노이즈 방지.
-    # spec 은 운영과 동일(공정한 baseline). reranker A/B(W6-2)에서도 같은 컬렉션 재사용.
-    CollectionSpec(name="eval_corpus", dense_dim=1024, sparse=True, distance="Cosine"),
-    # W7 (b2) agentic 시나리오 평가 전용 컬렉션. eval_corpus 와 분리(검색 노이즈 방지).
-    # 청크는 ai-service /api/index 직접 호출로 박힘(backend RagPublisher 의 code_chunks
-    # hardcoded 우회). 자연 키는 backend 와 일치 — agent 의 search → call_chain chaining 정합.
-    CollectionSpec(name="w7_corpus", dense_dim=1024, sparse=True, distance="Cosine"),
+    CollectionSpec(name="docs", dense_dim=1024, sparse=True, distance="Cosine"),
 ]
 
 
@@ -43,11 +35,6 @@ class Settings(BaseSettings):
 
     app_host: str = Field(default="0.0.0.0")
     app_port: int = Field(default=8000)
-
-    # Backend (Java/Spring) — W7 agent 의 get_call_chain tool 이 호출. dev=localhost:8080,
-    # 운영=사내 hostname. 미가용 시 tool_error stopped_reason 으로 graceful fail (D20).
-    backend_base_url: str = Field(default="http://localhost:8080")
-    backend_timeout_s: float = Field(default=10.0)
 
     # Qdrant — dev/CI 는 docker-compose, 운영은 single-binary tar.gz + systemd (W17).
     qdrant_host: str = Field(default="localhost")

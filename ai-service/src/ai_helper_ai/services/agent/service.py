@@ -1,10 +1,9 @@
-"""W7 Agent — entrypoint. AgentRequest → tools 구성 + loop 실행 → AgentResponse 변환.
+"""Agent — entrypoint. AgentRequest → tools 구성 + loop 실행 → AgentResponse 변환.
 
-설계 (docs/eval/W7_agent_design.md):
-- search_code + get_call_chain 두 tool 구성. collection/filter 는 search_code 에 주입.
-- loop 결과의 traces 와 search_code 결과로부터 citations 재구성 (D9 패턴).
-- 환각 검증 — 답변의 [N] 인용이 chunks_in_context 범위 안인지 (D9 일관).
+W_chatbot_fork_design § 6 박힘:
+- chatbot fork 본질 = 일반 도메인 RAG. 1차 tool = search_doc 만.
 - system 프롬프트: tool 사용 지시 + footnote 인용 + "근거 없으면 모른다".
+- 환각 검증 — 답변의 [N] 인용이 chunks_in_context 범위 안인지.
 """
 
 from __future__ import annotations
@@ -31,8 +30,7 @@ from ai_helper_ai.services.agent.loop import (
     run_agent_loop,
 )
 from ai_helper_ai.services.agent.tools import (
-    GetCallChainTool,
-    SearchCodeTool,
+    SearchDocTool,
     Tool,
     ToolResult,
     to_openai_spec,
@@ -43,17 +41,15 @@ logger = logging.getLogger(__name__)
 # system 프롬프트 — tool 사용 + footnote 인용 + 근거 없으면 모른다.
 # 운영 튜닝 위해 env override (D9 ASK_SYSTEM_PROMPT 패턴 일관).
 _DEFAULT_SYSTEM_PROMPT = (
-    "당신은 SI 코드베이스 분석 에이전트입니다. "
-    "주어진 도구(search_code, get_call_chain)를 사용해 사용자 질문에 답하세요.\n\n"
+    "당신은 문서 검색 에이전트입니다. "
+    "주어진 도구(search_doc)를 사용해 사용자 질문에 답하세요.\n\n"
     "지시사항:\n"
-    "1. 코드를 찾을 때는 search_code 를 먼저 호출하세요. "
-    "결과의 function_id 는 get_call_chain 의 입력으로 사용합니다.\n"
-    "2. 함수의 호출 관계(누가 호출하나, 무엇을 호출하나)를 분석할 때는 "
-    "search_code 결과의 function_id 를 get_call_chain 에 전달하세요.\n"
-    "3. 답변은 한국어로 하세요. "
+    "1. 정보를 찾을 때는 search_doc 를 호출하세요. "
+    "결과의 section_path 와 doc_path 를 답변 근거로 사용합니다.\n"
+    "2. 답변은 한국어로 하세요. "
     "도구 결과의 청크를 인용할 때는 [1], [2] 형식으로 표기하세요 "
-    "(각 search_code 결과의 [N] 인덱스).\n"
-    "4. 도구 결과에 없는 정보는 추측하지 말고 "
+    "(각 search_doc 결과의 [N] 인덱스).\n"
+    "3. 도구 결과에 없는 정보는 추측하지 말고 "
     "'주어진 자료에서 확인할 수 없습니다' 라고 답하세요.\n"
 )
 
@@ -73,22 +69,19 @@ def _validate_citations(answer: str, n_chunks: int) -> list[int]:
 
 
 def _extract_citations_from_traces(traces: list[ToolCallTrace]) -> list[Citation]:
-    """search_code trace 의 result_summary 만으론 Citation 풀세트 복원 불가.
+    """search_doc trace 의 result_summary 만으론 Citation 풀세트 복원 불가.
 
-    W7 prototype 에선 *search_code 호출 시점의 hit list* 를 별도로 보관해야 정확. 단순화 위해
-    응답에선 빈 citations 로 두고, tool_calls.result_summary 에 hit 내용 그대로 박혀 있어
-    클라가 거기서 직접 파싱 가능. 정밀화는 후속 (search_code tool 에 hits 캐싱).
+    1차 — 빈 citations. tool_calls.result_summary 에 hit 내용 박혀 있어 클라가 직접 파싱 가능.
+    정밀화는 후속 (SearchDocTool 이 마지막 SearchResult 보관 → 여기서 Citation 복원).
     """
-    # TODO(W7 v2): SearchCodeTool 이 마지막 SearchResult 를 보관 → 여기서 Citation 복원.
     return []
 
 
 async def run(req: AgentRequest) -> AgentResponse:
     """AgentRequest → loop → AgentResponse."""
-    # tools 구성 — collection/filter 는 search_code 에 주입.
-    search_tool = SearchCodeTool(collection=req.collection, filter=req.filter)
-    chain_tool = GetCallChainTool()
-    tools = [search_tool, chain_tool]
+    # tools 구성 — collection/filter 는 search_doc 에 주입.
+    search_tool = SearchDocTool(collection=req.collection, filter=req.filter)
+    tools = [search_tool]
 
     result = await run_agent_loop(
         system_prompt=get_system_prompt(),
@@ -177,9 +170,8 @@ async def stream_agent(req: AgentRequest) -> AsyncIterator[dict]:
         },
     )
 
-    search_tool = SearchCodeTool(collection=req.collection, filter=req.filter)
-    chain_tool = GetCallChainTool()
-    tools: list[Tool] = [search_tool, chain_tool]
+    search_tool = SearchDocTool(collection=req.collection, filter=req.filter)
+    tools: list[Tool] = [search_tool]
     tools_spec = [to_openai_spec(t) for t in tools]
     tools_by_name = {t.name: t for t in tools}
 
