@@ -37,8 +37,8 @@ class AgentRequest(BaseModel):
         ge=1,
         le=15,
         description=(
-            "Agent loop 최대 iteration 수 (D18). default 5 — 'createUser 영향 분석' 시나리오 "
-            "(search 1~2 + call_chain 2~3 + 답변 1) 커버. 상한 15 는 운영 비용 폭발 가드 "
+            "Agent loop 최대 iteration 수 (D18). default 5 — '여러 문서 종합 질의' 시나리오 "
+            "(search_doc 2~4 + 답변 1) 커버. 상한 15 는 운영 비용 폭발 가드 "
             "(W6-2 MAX_RERANK_CANDIDATES 패턴 일관)."
         ),
     )

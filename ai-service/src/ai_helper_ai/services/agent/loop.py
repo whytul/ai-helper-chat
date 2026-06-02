@@ -85,7 +85,7 @@ async def run_agent_loop(
     Args:
         system_prompt: tool 사용 지시 + "근거 없으면 모른다" 등.
         user_query: 사용자 질의.
-        tools: 사용 가능 도구 list (search_code, get_call_chain 등).
+        tools: 사용 가능 도구 list (search_doc 등).
         max_iterations: D18.
         include_reasoning: D21 — True 시 reasoning 요약 ToolCallTrace 박음.
         model: LLM model id. None 이면 settings.llm_model.
