@@ -5,8 +5,6 @@ import type {
   DoneEvent,
   ErrorEvent,
   MetadataEvent,
-  SpecErdRequest,
-  SpecErdResponse,
   TokenEvent,
 } from "./types";
 
@@ -93,23 +91,4 @@ export async function askStream(
       throw err; // 종료
     },
   });
-}
-
-// ===== /api/spec/erd (sync JSON) =====
-
-export async function generateErd(
-  req: SpecErdRequest,
-  signal?: AbortSignal,
-): Promise<SpecErdResponse> {
-  const resp = await fetch(`${API_BASE}/spec/erd`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(req),
-    signal,
-  });
-  if (!resp.ok) {
-    const detail = await resp.text().catch(() => "");
-    throw new Error(`HTTP ${resp.status}: ${detail.slice(0, 300)}`);
-  }
-  return resp.json();
 }

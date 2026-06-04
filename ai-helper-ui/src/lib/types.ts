@@ -1,6 +1,5 @@
 /**
- * ai-service endpoint schema — 최소 set (MVP scope: ask + erd).
- * 전체 endpoint 는 W16 UI 2차에서 cover.
+ * ai-service endpoint schema — docs 챗봇 ask 경로.
  */
 
 // ===== /api/ask =====
@@ -52,23 +51,4 @@ export interface ErrorEvent {
   code: string;
   message: string;
   partial_response?: string;
-}
-
-// ===== /api/spec/erd =====
-
-export interface SpecErdRequest {
-  java_sources: string[];
-}
-
-export interface SpecErdResponse {
-  entities: unknown[];
-  markdown: string;
-  generation_metadata: {
-    llm_calls: number;
-    backend_calls: number;
-    entity_count?: number;
-    relationship_count?: number;
-    llm_fallback_used: boolean;
-    [key: string]: unknown;
-  };
 }

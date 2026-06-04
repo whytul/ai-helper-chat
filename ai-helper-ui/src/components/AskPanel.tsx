@@ -15,70 +15,36 @@ import type {
   MetadataEvent,
 } from "../lib/types";
 
-// payload type → 사람 친화 라벨/배지 색. 청크 종류 별로 헤더 한 줄 다르게.
-// (참고: chunk 타입은 ai-service indexer 측에서 정의 — controller_mapping/java_method/java_class/jpa_entity/sql_statement)
+// citation payload (doc chunker) → 사람 친화 라벨/배지.
+// payload 필드: doc_path / section_title / heading_level(1~3) / anchor / section_path.
 type CitationView = {
-  badge: string;
+  badge: string; // H1 / H2 / H3
   badgeColor: string;
-  title: string;
-  // jpa_entity 등에서 메타 chip 으로 보강 (선택).
-  extras?: { label: string; value: string | number }[];
+  title: string; // section_title
+  breadcrumb: string; // section_path (H1 > H2 > H3 위계)
+  docPath: string; // doc_path
 };
 
-function shortFq(fq: string | undefined): string {
-  if (!fq) return "";
-  const parts = fq.split(".");
-  return parts.length <= 2 ? fq : `…${parts.slice(-2).join(".")}`;
-}
+// heading 깊이별 배지 색 — 얕을수록 진한 톤.
+const LEVEL_COLOR: Record<number, string> = {
+  1: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  2: "bg-sky-50 text-sky-700 border-sky-200",
+  3: "bg-emerald-50 text-emerald-700 border-emerald-200",
+};
 
 function citationView(payload: Record<string, unknown>): CitationView {
-  const type = String(payload.type ?? "");
-  const classFq = payload.class_fq as string | undefined;
-  const method = payload.method as string | undefined;
-
-  switch (type) {
-    case "controller_mapping":
-      return {
-        badge: "API",
-        badgeColor: "bg-emerald-50 text-emerald-700 border-emerald-200",
-        title: `${payload.http_method ?? "?"} ${payload.path ?? ""}`,
-      };
-    case "java_method":
-      return {
-        badge: "method",
-        badgeColor: "bg-sky-50 text-sky-700 border-sky-200",
-        title: `${shortFq(classFq)}.${method ?? "?"}()`,
-      };
-    case "java_class":
-      return {
-        badge: "class",
-        badgeColor: "bg-indigo-50 text-indigo-700 border-indigo-200",
-        title: `class ${shortFq(classFq)}`,
-      };
-    case "jpa_entity":
-      return {
-        badge: "entity",
-        badgeColor: "bg-amber-50 text-amber-700 border-amber-200",
-        title: `@Entity ${shortFq(classFq)}`,
-        extras: [
-          { label: "table", value: String(payload.table_name ?? "—") },
-          { label: "cols", value: Number(payload.column_count ?? 0) },
-          { label: "rels", value: Number(payload.relation_count ?? 0) },
-        ],
-      };
-    case "sql_statement":
-      return {
-        badge: "sql",
-        badgeColor: "bg-rose-50 text-rose-700 border-rose-200",
-        title: `${payload.namespace ?? "?"}.${payload.statement_id ?? "?"}`,
-      };
-    default:
-      return {
-        badge: type || "chunk",
-        badgeColor: "bg-zinc-100 text-zinc-700 border-zinc-200",
-        title: shortFq(classFq) || "—",
-      };
-  }
+  const level = Number(payload.heading_level ?? 0);
+  const sectionTitle = String(payload.section_title ?? "");
+  const sectionPath = String(payload.section_path ?? "");
+  const docPath = String(payload.doc_path ?? "");
+  return {
+    badge: level >= 1 && level <= 3 ? `H${level}` : "doc",
+    badgeColor:
+      LEVEL_COLOR[level] ?? "bg-zinc-100 text-zinc-700 border-zinc-200",
+    title: sectionTitle || docPath || "—",
+    breadcrumb: sectionPath,
+    docPath,
+  };
 }
 
 // 답변 본문 `[N]` 토큰을 클릭 가능한 segment 로 분리. citations-first 보장 (D102) → [N] 등장 시 매핑 항상 있음.
@@ -99,8 +65,10 @@ function splitAnswerByCites(text: string): Array<
   return out;
 }
 
+// 단일 docs collection (ai-service config COLLECTIONS=["docs"]). multi-collection 노출 X.
+const COLLECTION = "docs";
+
 export function AskPanel() {
-  const [collection, setCollection] = useState("code_chunks");
   const [query, setQuery] = useState("");
   const [running, setRunning] = useState(false);
 
@@ -152,7 +120,7 @@ export function AskPanel() {
 
     try {
       await askStream(
-        { collection, query, top_k: 5 },
+        { collection: COLLECTION, query, top_k: 5 },
         {
           onMetadata: (d) => {
             setMetadata(d);
@@ -192,10 +160,10 @@ export function AskPanel() {
         {/* Header */}
         <div className="mb-6">
           <h2 className="text-2xl font-semibold tracking-tight text-zinc-900">
-            Ask
+            질문하기
           </h2>
           <p className="text-sm text-zinc-500 mt-1">
-            단순 RAG · SSE 스트리밍 · citations-first event
+            사내 문서에서 근거를 찾아 답변합니다 · 출처 표시
           </p>
         </div>
 
@@ -204,32 +172,18 @@ export function AskPanel() {
           onSubmit={handleSubmit}
           className="mb-6 bg-white rounded-xl border border-zinc-200/70 shadow-card p-5 space-y-4"
         >
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="md:col-span-1">
-              <label className="block text-xs font-medium text-zinc-700 mb-1.5">
-                Collection
-              </label>
-              <input
-                type="text"
-                value={collection}
-                onChange={(e) => setCollection(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-zinc-50 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition"
-                disabled={running}
-              />
-            </div>
-            <div className="md:col-span-3">
-              <label className="block text-xs font-medium text-zinc-700 mb-1.5">
-                Query
-              </label>
-              <textarea
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                rows={3}
-                className="w-full px-3 py-2 text-sm bg-zinc-50 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition resize-none"
-                placeholder="사용자 생성 메서드는 어디에 있나요?"
-                disabled={running}
-              />
-            </div>
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 mb-1.5">
+              질문
+            </label>
+            <textarea
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              rows={3}
+              className="w-full px-3 py-2 text-sm bg-zinc-50 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition resize-none"
+              placeholder="휴가 신청은 어떻게 하나요?"
+              disabled={running}
+            />
           </div>
           <div className="flex gap-2 items-center justify-end">
             {running && (
@@ -290,10 +244,10 @@ export function AskPanel() {
             <div className="flex items-center gap-2 mb-2.5">
               <Quote size={14} className="text-brand-600" />
               <h3 className="text-sm font-semibold text-zinc-800">
-                Citations
+                출처
               </h3>
               <span className="text-xs text-zinc-500">
-                {citations.length} retrieved · {chunksInContext.length} in context
+                {citations.length}건 검색 · {chunksInContext.length}건 참조
               </span>
             </div>
             <ol className="space-y-2">
@@ -302,11 +256,6 @@ export function AskPanel() {
                 const ctxIdx = chunksInContext.indexOf(c.id);
                 const inCtx = ctxIdx >= 0;
                 const view = citationView(c.payload);
-                const filePath = c.payload.file_path as string | undefined;
-                const ls = c.payload.line_start as number | undefined;
-                const le = c.payload.line_end as number | undefined;
-                const lineRange =
-                  ls !== undefined && le !== undefined ? `:${ls}-${le}` : "";
                 const flashing = flashId === c.id;
                 return (
                   <li
@@ -320,7 +269,7 @@ export function AskPanel() {
                         : "bg-zinc-50 border-zinc-200 text-zinc-400"
                     } ${flashing ? "ring-2 ring-brand-500 ring-offset-1" : ""}`}
                   >
-                    {/* row 1: [N] · type badge · title · score */}
+                    {/* row 1: [N] · heading 배지 · 섹션 제목 · score */}
                     <div className="flex items-center gap-2 mb-1">
                       <span
                         className={`font-mono font-semibold w-6 shrink-0 ${
@@ -337,7 +286,7 @@ export function AskPanel() {
                         {view.badge}
                       </span>
                       <span
-                        className={`font-mono truncate flex-1 ${
+                        className={`font-medium truncate flex-1 ${
                           inCtx ? "text-zinc-800" : "text-zinc-400"
                         }`}
                         title={view.title}
@@ -349,33 +298,23 @@ export function AskPanel() {
                       </span>
                     </div>
 
-                    {/* row 2: file path:line — IDE-style locator */}
-                    {filePath && (
-                      <div
-                        className="font-mono text-[10px] text-zinc-500 truncate mb-1.5"
-                        title={`${filePath}${lineRange}`}
-                      >
-                        {filePath}
-                        {lineRange}
-                      </div>
-                    )}
-
-                    {/* extras (jpa_entity 등에서 메타 chip) */}
-                    {view.extras && (
-                      <div className="flex flex-wrap gap-1 mb-1.5">
-                        {view.extras.map((e) => (
-                          <span
-                            key={e.label}
-                            className="font-mono text-[10px] bg-zinc-100 text-zinc-600 px-1.5 py-0.5 rounded"
-                          >
-                            {e.label}: {e.value}
+                    {/* row 2: 섹션 위계 breadcrumb + 문서 경로 */}
+                    {(view.breadcrumb || view.docPath) && (
+                      <div className="text-[10px] text-zinc-500 truncate mb-1.5">
+                        {view.docPath && (
+                          <span className="font-mono">{view.docPath}</span>
+                        )}
+                        {view.breadcrumb && (
+                          <span className="text-zinc-400">
+                            {view.docPath ? " · " : ""}
+                            {view.breadcrumb}
                           </span>
-                        ))}
+                        )}
                       </div>
                     )}
 
-                    {/* row 3: code preview */}
-                    <div className={`line-clamp-2 font-mono text-[11px] ${inCtx ? "text-zinc-700" : "text-zinc-400 line-through"}`}>
+                    {/* row 3: 본문 미리보기 */}
+                    <div className={`line-clamp-2 text-[11px] leading-relaxed ${inCtx ? "text-zinc-700" : "text-zinc-400"}`}>
                       {c.text}
                     </div>
                   </li>
@@ -393,7 +332,7 @@ export function AskPanel() {
                 size={14}
                 className={running ? "text-zinc-400" : "text-emerald-600"}
               />
-              <h3 className="text-sm font-semibold text-zinc-800">Answer</h3>
+              <h3 className="text-sm font-semibold text-zinc-800">답변</h3>
             </div>
             <div className="bg-white rounded-xl border border-zinc-200/70 shadow-card p-5">
               <div className="text-sm leading-relaxed whitespace-pre-wrap text-zinc-800">
