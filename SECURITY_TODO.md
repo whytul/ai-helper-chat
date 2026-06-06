@@ -2,13 +2,11 @@
 
 > **이 저장소는 인증·인가가 구현되어 있지 않습니다.** 어떤 환경(데모 포함)이든 외부 네트워크에 노출하기 전에 아래 항목을 반드시 처리하세요.
 
-## 현재 상태 (2026-05-06)
+## 현재 상태 (2026-06-06)
 
 - 모든 API가 **익명**으로 호출 가능
-- backend / ai-service 모두 `X-User-Id` 헤더가 없으면 `"dev"`로 fallback
-  - 코드 위치:
-    - `backend/.../context/ApiRequestContextFilter.java` — `DEV_DEFAULT_USER`
-    - `ai-service/.../context.py` — `DEV_DEFAULT_USER`
+- ai-service 가 `X-User-Id` 헤더가 없으면 `"dev"`로 fallback
+  - 코드 위치: `ai-service/.../context.py` — `DEV_DEFAULT_USER`
 - 인가(역할/권한) 없음
 - Rate limit / quota 없음
 - 감사 로그는 콘솔로만 출력 (영속화 X)
@@ -17,8 +15,7 @@
 
 ### 1. 인증 (Authentication)
 - [ ] 인증 방식 결정: 사내 SSO (SAML/OIDC) / JWT / API Key 중 선택
-- [ ] backend: Spring Security 도입, JWT 검증 필터 또는 SSO 연동
-- [ ] ai-service: backend가 발급한 토큰 검증 또는 mTLS / 내부 네트워크 격리
+- [ ] ai-service: 인증 미들웨어 도입 (JWT 검증 / SSO 연동 / API Key) 또는 mTLS / 내부 네트워크 격리
 - [ ] `DEV_DEFAULT_USER` fallback **제거** — 인증 실패 시 401 반환
 
 ### 2. 인가 (Authorization)
@@ -42,8 +39,8 @@
 - [ ] CI/CD에서 secret 주입 방식 결정
 
 ### 6. 네트워크
-- [ ] backend ↔ ai-service 간 통신 보호 (내부망만 / mTLS / 방화벽)
-- [ ] Ollama / vLLM 엔드포인트 외부 노출 차단
+- [ ] ai-helper-ui ↔ ai-service 간 통신 보호 (내부망만 / mTLS / 방화벽)
+- [ ] Qdrant / Ollama / vLLM 엔드포인트 외부 노출 차단
 
 ## 검증 체크리스트
 

@@ -7,7 +7,6 @@ useDefault = true
 description = "공통 false positive 예외"
 paths = [
   '''^.*\.lock$''',
-  '''^backend/gradle/wrapper/.*''',
   '''^.*\.example$''',
 ]
 # Ollama dummy api-key like "not-needed" / "ollama" 는 시크릿 아님

@@ -1,23 +1,6 @@
 services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: ai-helper-postgres
-    environment:
-      POSTGRES_DB: aihelper
-      POSTGRES_USER: aihelper
-      POSTGRES_PASSWORD: aihelper
-    ports:
-      - "5432:5432"
-    volumes:
-      - ai-helper-pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U aihelper -d aihelper"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-
-  # W6-1A — Qdrant 벡터 DB (dev/CI 전용). 운영 배포는 single-binary tar.gz + systemd
-  # (W17). dev/CI ↔ 운영 코드는 env-var (QDRANT_HOST/PORT) 로 무차별.
+  # Qdrant 벡터 DB (dev/CI 전용). 운영 배포는 single-binary tar.gz + systemd 로도
+  # 가능 — dev/CI ↔ 운영 코드는 env-var (QDRANT_HOST/PORT) 로 무차별.
   qdrant:
     image: qdrant/qdrant:v1.12.0
     container_name: ai-helper-qdrant
@@ -28,8 +11,6 @@ services:
       - ai-helper-qdrant-data:/qdrant/storage
     # NOTE: Qdrant 이미지엔 curl/wget/bash 가 없고 /bin/sh=dash 라 컨테이너 내부
     # healthcheck 가 까다롭다. 외부에선 ``curl :6333/readyz`` 로 확인 가능.
-    # backend(qdrant-client) 도입 시 client 측 ping 으로 구성 예정 (W6-1B).
 
 volumes:
-  ai-helper-pgdata:
   ai-helper-qdrant-data:
