@@ -1,0 +1,16 @@
+# 갈래2(전문읽기)용 롱컨텍스트 Gemma4 12B 커스텀 모델.
+#
+# 왜 필요한가:
+#   Ollama 기본 num_ctx 는 2~4K 이고, OpenAI 호환 경로(/v1/chat/completions)는
+#   요청에서 num_ctx 를 받지 못한다. 따라서 전문(full-text)이 컨텍스트를 넘겨도
+#   silent 하게 잘린 채 "그럴듯한" 답이 나오는 거짓 정확성 함정이 생긴다.
+#   모델 자체의 기본 num_ctx 를 올려두면 OpenAI 경로 호출에도 그대로 적용된다.
+#
+# 생성:
+#   ollama create gemma4-12b-long -f ollama/Modelfile.gemma4-12b-long
+#
+# num_ctx 32768 = MVP 시작값(≈40쪽). 32GB Mac KV cache 부담과 문서 크기를 보며 단계적 상향.
+
+FROM gemma4:12b
+
+PARAMETER num_ctx 32768

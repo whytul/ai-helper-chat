@@ -11,7 +11,9 @@ from ai_helper_ai.routers import (
     agent,
     ask,
     chat,
+    documents,
     embedding,
+    fulltext_ask,
     health,
     index,
     search,
@@ -43,6 +45,9 @@ def create_app() -> FastAPI:
     app.include_router(search.router)
     app.include_router(ask.router)
     app.include_router(agent.router)
+    # 갈래2(전문읽기) — G1
+    app.include_router(documents.router)
+    app.include_router(fulltext_ask.router)
     setup_telemetry(app)
     return app
 
